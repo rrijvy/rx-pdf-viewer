@@ -2,7 +2,7 @@ import "pdfjs-dist/web/pdf_viewer.css";
 import "../styles.css";
 import pdfjsLib from "../pdf";
 import ControlHelper, { RenderCallback } from "../helpers/controlHelpers";
-import { PDFDocumentProxy } from "pdfjs-dist";
+import { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { FC, useEffect, useRef, MouseEvent, FocusEvent } from "react";
 import { PdfViewerProps } from "../types";
 import { ArrowLeft, ArrowRight, FaMinus, FaPlus } from "../assets/icons";
@@ -18,22 +18,9 @@ const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
   const totalPagesRef = useRef<HTMLParagraphElement>(null);
   const zoomLevelRef = useRef<HTMLSpanElement>(null);
   const pageNoInputRef = useRef<HTMLInputElement>(null);
-  const ovserverRef = useRef<MutationObserver>();
+  const renderTaskRef = useRef<RenderTask>();
 
   const controlHelperRef = useRef<ControlHelper>();
-
-  const config = { attributes: true, childList: true, subtree: true };
-
-  const callback = (mutations: MutationRecord[], observer: MutationObserver) => {
-    for (const mutation of mutations) {
-      if (mutation.type === "attributes") {
-        if (textLayeyRef.current && canvasRef.current) {
-          textLayeyRef.current.style.left = canvasRef.current.offsetLeft + "px";
-          textLayeyRef.current.style.top = canvasRef.current.offsetTop + "px";
-        }
-      }
-    }
-  };
 
   useEffect(() => {
     (async (param: PdfViewerProps) => {
@@ -44,21 +31,19 @@ const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
         controlHelperRef.current.TotalPages = pdfRef.current.numPages;
         totalPagesRef.current.innerHTML = pdfRef.current.numPages.toString();
       }
-      ovserverRef.current = new MutationObserver(callback);
-      if (canvasRef.current) {
-        ovserverRef.current.observe(canvasRef.current, config);
-      }
       renderPage(controlHelperRef.current.CurrentPageNumber, controlHelperRef.current.CurrentScaleValue);
       renderPageList();
     })(props);
 
     return () => {
-      ovserverRef.current?.disconnect();
+      renderTaskRef.current?.cancel();
+      pdfRef.current?.destroy();
     };
-  }, []);
+  }, [props.documentSrc, props.workerSrc]);
 
   const renderPageList = () => {
     if (pdfRef.current && pdfPagesWrapper.current && controlHelperRef.current) {
+      pdfPagesWrapper.current.replaceChildren();
       for (let i = 1; i <= controlHelperRef.current.TotalPages; i++) {
         const newCanvas = document.createElement("canvas");
         const newDiv = document.createElement("div");
@@ -93,6 +78,7 @@ const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
 
   const renderPage: RenderCallback = (pageNum: number, zoomLevel?: number) => {
     pageRendering.current = true;
+    renderTaskRef.current?.cancel();
 
     if (pdfRef.current && canvasRef.current) {
       let scale = zoomLevel || 1,
@@ -122,6 +108,7 @@ const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
         };
 
         const renderTask = page.render(renderContext);
+        renderTaskRef.current = renderTask;
         renderTask.promise
           .then(() => {
             return page.getTextContent();
@@ -139,6 +126,9 @@ const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
                   pageRendering.current = false;
                 });
             }
+          })
+          .catch((err) => {
+            if (err?.name !== "RenderingCancelledException") console.error(err);
           });
       });
     }
@@ -212,8 +202,10 @@ const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
       <div className="pdf-viewer-wrapper">
         <div className="pdf-list-wrapper" ref={pdfPagesWrapper}></div>
         <div className="pdf-viewer" ref={pdfContainerRef}>
-          <canvas ref={canvasRef} />
-          <div ref={textLayeyRef} />
+          <div className="pdf-page">
+            <canvas ref={canvasRef} />
+            <div ref={textLayeyRef} />
+          </div>
         </div>
       </div>
     </div>

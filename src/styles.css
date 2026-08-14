@@ -267,3 +267,13 @@ input[type="number"] {
   background-color: #616467;
   text-align: center;
 }
+
+.pdf-page {
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+}
+
+.pdf-page > canvas {
+  display: block;
+}

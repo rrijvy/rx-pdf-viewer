@@ -27,7 +27,7 @@ import { PdfViewer } from 'rx-pdf-viewer';
 function App() {
   return (
     <div className="App">
-      <PdfViewer workerSrc={`${window.location.origin}/pdf.worker.min.js`} fileUrl="path/to/your/file.pdf" />
+      <PdfViewer workerSrc={`${window.location.origin}/pdf.worker.min.js`} documentSrc="path/to/your/file.pdf" />
     </div>
   );
 }
@@ -40,7 +40,7 @@ export default App;
 The `PdfViewer` component requires the following props:
 
 `workerSrc`: A string representing the URL to the PDF.js worker script. This must be provided.
-`fileUrl`: A string representing the URL of the PDF file to be displayed.
+`documentSrc`: A string, URL, or ArrayBuffer representing the PDF document to be displayed.
 
 ## Example
 
@@ -61,7 +61,7 @@ You can download the `pdf.worker.min.js` file from the pdfjs-dist repository:
 Alternatively, you can use a CDN to load the worker script:
 
 ```bash
-<PdfViewer workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" fileUrl="path/to/your/file.pdf" />
+<PdfViewer workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" documentSrc="path/to/your/file.pdf" />
 ```
 
 #### If you want the toolbar working properly. You must import css file
