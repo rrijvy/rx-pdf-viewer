@@ -76,7 +76,7 @@ Contributions are welcome! Please open an issue or submit a pull request if you 
 
 ## License
 
-No license bro!
+This project is licensed under the [ISC License](./LICENSE).
 
 ## Acknowledgements
 

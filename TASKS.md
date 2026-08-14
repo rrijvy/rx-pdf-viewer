@@ -43,35 +43,49 @@ Priority order: fix top to bottom. Check off each item (`- [ ]` → `- [x]`) as 
 - [ ] **Duplicated rendering logic between `pdfViewer.tsx` and `useRxPdfViewer.ts`** (renderPage, renderPageList, observer callback are near-identical copies). Pick one architecture (recommend: hook-based) and have `PdfViewer` compose it instead of maintaining two copies.
   `src/components/pdfViewer.tsx`, `src/hooks/useRxPdfViewer.ts`
 
-## P2 — Cleanup
+## P2 — Cleanup — ✅ done 2026-08-14
 
-- [ ] Remove leftover debug `console.log(pdfjsLib)` / `console.log(pdfjsWeb)` — fires on every import in consumer apps.
+- [x] Remove leftover debug `console.log(pdfjsLib)` / `console.log(pdfjsWeb)` — fires on every import in consumer apps.
   `src/pdf.ts:4`, `src/pdfWeb.ts:4`
+  Fixed: both were bare top-level statements outside any function, so simple deletion — no other logic depended on them.
 
-- [ ] Remove leftover `console.log("::: Pdf viewer loaded :::")` in render path.
-  `src/components/pdfViewer.tsx:184`
+- [x] ~~Remove leftover `console.log("::: Pdf viewer loaded :::")` in render path.~~ Gone as a side effect of P1's `pdfViewer.tsx` rewrite (not carried into the new version) — no action needed here anymore.
+  `src/components/pdfViewer.tsx` (formerly line 184)
 
-- [ ] Fix invalid CSS hex color `--black: #00000;` (5 digits, invalid → `.bg-Black` silently no-ops, page-number input never gets its intended background).
+- [x] Fix invalid CSS hex color `--black: #00000;` (5 digits, invalid → `.bg-Black` silently no-ops, page-number input never gets its intended background).
   `src/styles.css:4`
+  Fixed: `#00000` → `#000000` (6 digits, matches the file's own `--white: #ffffff` convention). Verified live: `getComputedStyle` on the `.bg-Black` element now reports `background-color: rgb(0, 0, 0)` instead of falling back to transparent.
 
-- [ ] Resolve license mismatch: README says "No license bro!", `package.json` says `"license": "ISC"`. Pick one and make them agree.
+- [x] Resolve license mismatch: README says "No license bro!", `package.json` says `"license": "ISC"`. Pick one and make them agree.
   `README.md`, `package.json`
+  Fixed: kept `package.json`'s `"license": "ISC"` (already the functional, npm/GitHub-facing source of truth) and reworded the README section to match. Went one step further than "make the text agree" — checked `git log --all -- LICENSE*` and found there was no `LICENSE` file at the repo root at all (the only one that ever existed in history was unedited MIT boilerplate from the initial scaffold template, copyright a stranger, later removed — not a real signal of intent). An ISC claim with zero LICENSE text isn't really "agreement," so added a real `LICENSE` file (standard ISC text, verified verbatim against an installed ISC-licensed package) with `rrijvy` as copyright holder, matching the repo URL and all git commit authorship (`package.json`'s own `author` field was blank).
 
-- [ ] Add `react-dom` to `peerDependencies` (currently only lists `react`).
+- [x] Add `react-dom` to `peerDependencies` (currently only lists `react`).
   `package.json`
+  Fixed: added `"react-dom": "^18.3.1"`, matching the existing `react` peer range — the two packages are versioned in lockstep by the React team, so pinning them to the same range is the standard convention for a component library. Verified `npm install` resolves it cleanly (react-dom wasn't in `node_modules` before this change; it is now, at 18.3.1).
 
-- [ ] Commit a lockfile (`package-lock.json` / `yarn.lock` / `pnpm-lock.yaml`) for reproducible installs.
+- [x] Commit a lockfile (`package-lock.json` / `yarn.lock` / `pnpm-lock.yaml`) for reproducible installs.
+  Fixed: root cause wasn't a missing file — `package-lock.json` already existed on disk from local installs, but `.gitignore:26` explicitly excluded it. Removed that line and regenerated the lockfile via `npm install` after the `package.json` changes above, so the committed version reflects the final dependency set (including the new `rimraf`/`react-dom` entries). Now shows as trackable in `git status` instead of silently ignored.
 
-- [ ] **`npm run clean` (and therefore `npm run build`) is broken** — the script runs `rimraf dist`, but `rimraf` isn't listed in `devDependencies` at all, so it's missing on a fresh install. (Found while verifying P0 — worked around by calling `tsup` directly, bypassing the `clean` step, for this pass.)
+- [x] **`npm run clean` (and therefore `npm run build`) is broken** — the script runs `rimraf dist`, but `rimraf` isn't listed in `devDependencies` at all, so it's missing on a fresh install. (Found while verifying P0 — worked around by calling `tsup` directly, bypassing the `clean` step, for this pass.)
   `package.json`
+  Reproduced first (`npm run clean` → `'rimraf' is not recognized as an internal or external command`), then fixed: added `"rimraf": "^5.0.10"` to `devDependencies`. Deliberately picked latest-v5 over latest-v6 (`6.1.3`) after checking the registry directly — v6 declares `"engines": {"node": "20 || >=22"}`, an unusual gap excluding Node 21 and anything below 20, while this repo declares no `engines` field of its own and has no CI pinning a Node version. `5.0.10` declares no engines restriction and isn't deprecated — safer default for contributors on varying Node versions. Verified: `npm run clean` now actually removes `dist/`, and `npm run build` (`clean && tsup`) succeeds end-to-end.
 
-- [ ] Icon components use kebab-case SVG DOM attributes (`stroke-width`, `stroke-linecap`, `stroke-linejoin`) instead of React's camelCase props (`strokeWidth`, etc.) — fires a React "Invalid DOM property" warning on every render.
+- [x] Icon components use kebab-case SVG DOM attributes (`stroke-width`, `stroke-linecap`, `stroke-linejoin`) instead of React's camelCase props (`strokeWidth`, etc.) — fires a React "Invalid DOM property" warning on every render.
   `src/assets/icons/arrowLeft.tsx` and likely the other icon files (same pattern)
+  Checked all four icon files first (repo-wide grep for the kebab-case attribute pattern): only `arrowLeft.tsx` and `arrowRight.tsx` actually have it — `faMinus.tsx`/`faPlus.tsx` don't use `stroke`-family attributes at all, so no change needed there. Fixed the two affected files: `stroke-width`→`strokeWidth`, `stroke-linecap`→`strokeLinecap`, `stroke-linejoin`→`strokeLinejoin`. Verified live in a throwaway Vite harness against the built `dist/`: rendered SVG still carries the correct DOM attributes (`getAttribute('stroke-width')` etc. still resolve, since React maps the camelCase prop to the real kebab-case SVG DOM attribute internally — visual output is byte-identical), and the browser console is now clean with zero "Invalid DOM property" warnings.
+
+**Verification notes:** `npm install` (confirms `rimraf` + `react-dom` resolve cleanly), `npm run clean` (now actually removes `dist/`, previously errored), `npm run build` (`clean && tsup`, full pipeline succeeds), `npm run lint` (tsc), and `npm run test` (vitest) all pass clean — same baseline as P0/P1, no regressions. Spot-checked the built `dist/index.css` and `dist/index.js` directly to confirm the fixes actually reach the published artifact (`--black:#000000`, `strokeWidth`/`strokeLinecap`/`strokeLinejoin` on the arrow icons), not just the source. Live-browser-verified in a throwaway Vite harness (same pattern as P0/P1, built against the real `dist/` output via a `file:` dependency): `.bg-Black` computes to `rgb(0, 0, 0)`, zero console warnings (specifically no "Invalid DOM property" warnings), and the app still fully functions end-to-end — PDF loads, both canvases render (page + thumbnail), text layer present, thumbnail sidebar populated — confirming this cleanup pass introduced no regressions against P0/P1's fixes.
+
+One unplanned finding surfaced by finally running `npm install` with a real lockfile: `npm audit` reports 7 vulnerabilities (2 moderate, 3 high, 2 critical). Traced all of them before concluding they're pre-existing and out of scope for this pass, not introduced by the P2 changes: the `esbuild`/`vite`/`vite-node` chain comes from `vitest@^1.6.0` (already in `devDependencies` before this pass — fixing it means a breaking `vitest@4` bump, P4 territory); the `tar`/`@mapbox/node-pre-gyp` chain comes from `canvas`, an *optional* transitive dependency of `pdfjs-dist` (untouched by P2); and — notably — the high-severity **`pdfjs-dist` arbitrary-JS-execution advisory applies directly to `3.11.174`**, the exact version P3 below already flags for upgrade. This is independent confirmation that P3 is a real security priority, not just version staleness — worth weighing when P3 gets scheduled.
+
+Also noticed but deliberately **not fixed** (not a listed P2 item, flagging only to keep this pass scoped to exactly what's above): `src/styles.css`'s scrollbar rules reference `var(--Gray200)` / `var(--Gray500)` (capitalized), but the declared custom properties are `--gray-200` / `--gray-500` (lowercase) — CSS custom properties are case-sensitive, so these currently resolve to nothing and the scrollbar-track/thumb colors silently no-op, the same failure mode as the `--black` bug above just not on this list. Candidate for a future cleanup pass.
 
 ## P3 — Dependency upgrade
 
 - [ ] **Upgrade `pdfjs-dist` from `3.11.174` → current (`6.2.108` as of this check).** 3 major versions behind. Review pdfjs-dist changelog for breaking API/build changes before bumping — don't jump blind. Update README's worker CDN version to match once bumped.
   `package.json:39`
+  **Security note (found while verifying P2, 2026-08-14):** `npm audit` flags `pdfjs-dist <=4.1.392` for a high-severity "arbitrary JavaScript execution upon opening a malicious PDF" advisory (GHSA-wgrm-67xf-hhpq) — `3.11.174` is squarely in the vulnerable range. This raises the priority of this item from "staleness cleanup" to "security fix"; worth considering ahead of its current position if this package handles any untrusted/user-supplied PDFs.
 
 ## P4 — Test coverage & DX
 
