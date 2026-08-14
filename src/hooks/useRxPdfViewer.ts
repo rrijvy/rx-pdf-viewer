@@ -1,7 +1,7 @@
-import pdfjsLib from "../pdf";
+import pdfjsLib, { toDocumentInitParameters } from "../pdf";
 import ControlHelper, { RenderCallback } from "../helpers/controlHelpers";
 import { useEffect, useRef } from "react";
-import { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { PdfViewerHookParams } from "../types";
 
 const useRxPdfViewer = (params: PdfViewerHookParams) => {
@@ -48,6 +48,7 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
         canvas.width = viewport.width;
         let renderContext = {
           canvasContext: ctx,
+          canvas: canvas,
           viewport: viewport,
         };
 
@@ -57,14 +58,13 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
           .then(() => page.getTextContent())
           .then((textContent) => {
             if (textLayeyRef.current) {
-              pdfjsLib
-                .renderTextLayer({
-                  textContentSource: textContent,
-                  container: textLayeyRef.current,
-                  viewport: viewport,
-                  textDivs: [],
-                })
-                .promise.then(() => {
+              new pdfjsLib.TextLayer({
+                textContentSource: textContent,
+                container: textLayeyRef.current,
+                viewport: viewport,
+              })
+                .render()
+                .then(() => {
                   if (controlHelperRef.current) {
                     controlHelperRef.current.IsPageRendering = false;
                   }
@@ -79,12 +79,15 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
   };
 
   const pdfRef = useRef<PDFDocumentProxy>();
+  const loadingTaskRef = useRef<PDFDocumentLoadingTask>();
   const controlHelperRef = useRef<ControlHelper>(new ControlHelper(renderPage));
 
   useEffect(() => {
     (async (params: PdfViewerHookParams) => {
       pdfjsLib.GlobalWorkerOptions.workerSrc = params.workerSrc;
-      pdfRef.current = await pdfjsLib.getDocument(params.documentSrc).promise;
+      const loadingTask = pdfjsLib.getDocument(toDocumentInitParameters(params.documentSrc));
+      loadingTaskRef.current = loadingTask;
+      pdfRef.current = await loadingTask.promise;
       controlHelperRef.current = new ControlHelper(renderPage);
 
       if (totalPagesRef.current) {
@@ -97,9 +100,9 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
 
     return () => {
       renderTaskRef.current?.cancel();
-      pdfRef.current?.destroy();
+      loadingTaskRef.current?.destroy();
     };
-  }, [params.documentSrc]);
+  }, [params.documentSrc, params.workerSrc]);
 
   const renderPageList = () => {
     if (pdfRef.current && pdfPagesWrapper.current && controlHelperRef.current) {
@@ -126,6 +129,7 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
           canvas.width = viewport.width;
           let renderContext = {
             canvasContext: ctx,
+            canvas: canvas,
             viewport: viewport,
           };
           page.render(renderContext);

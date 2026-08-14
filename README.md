@@ -61,8 +61,10 @@ You can download the `pdf.worker.min.js` file from the pdfjs-dist repository:
 Alternatively, you can use a CDN to load the worker script:
 
 ```bash
-<PdfViewer workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js" documentSrc="path/to/your/file.pdf" />
+<PdfViewer workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/6.2.108/pdf.worker.min.mjs" documentSrc="path/to/your/file.pdf" />
 ```
+
+> Note the `.mjs` extension — as of pdfjs-dist v4+ the worker script (and the library itself) ships as an ES module only; there is no `.js` build anymore.
 
 #### If you want the toolbar working properly. You must import css file
 
@@ -80,4 +82,4 @@ This project is licensed under the [ISC License](./LICENSE).
 
 ## Acknowledgements
 
-This project uses the `pdfjs-dist` library for rendering PDF documents. Right now it uses 3.11.174.
+This project uses the `pdfjs-dist` library for rendering PDF documents. Right now it uses 6.2.108.

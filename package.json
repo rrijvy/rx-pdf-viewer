@@ -38,6 +38,6 @@
     "react-dom": "^18.3.1"
   },
   "dependencies": {
-    "pdfjs-dist": "3.11.174"
+    "pdfjs-dist": "6.2.108"
   }
 }

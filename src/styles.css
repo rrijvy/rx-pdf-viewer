@@ -16,6 +16,184 @@
 }
 
 /* ---------------------------
+      pdfjs-dist text layer
+   Vendored from pdfjs-dist@6.2.108, node_modules/pdfjs-dist/web/pdf_viewer.css
+   (the .textLayer rule and its .highlight/selection sub-rules; see the .textLayer
+   selector plus its nested content). tsup treats pdfjs-dist as an external dependency
+   and drops the CSS reached through its import chain when bundling this file into
+   dist/index.css, so consumers whose bundler won't resolve CSS imports from inside
+   node_modules (e.g. Next.js Pages Router) would otherwise lose text-layer alignment
+   entirely.
+
+   Two deliberate departures from a verbatim copy:
+   1. Upstream now writes this block with native CSS nesting (`&.foo`, nested
+      `@media`, etc.). This file ships with no CSS build/transpile step and is
+      otherwise 100% flat CSS, so nesting was flattened to plain selectors here —
+      same result, without raising the minimum supported browser version for every
+      consumer regardless of their own bundler (native nesting needs Chrome 112+ /
+      Firefox 117+ / Safari 16.5+).
+   2. Added `--total-scale-factor: var(--scale-factor);` on `.textLayer` (not present
+      upstream). Upstream defines --total-scale-factor on `.pdfViewer .page`, a
+      wrapper produced by pdfjs-dist's own PDFPageView/PDFViewer — this library
+      doesn't use those, it hand-rolls `.pdf-page` (see useRxPdfViewer.ts) and only
+      ever sets `--scale-factor` inline on the text layer itself. Without this line,
+      --total-scale-factor is unset, which makes the per-span `font-size: calc(...)`
+      below invalid-at-computed-value and silently falls back to the inherited font
+      size for every word — text stays selectable but hit-testing/line boxes stop
+      matching the actual glyph sizes. --scale-round-x/--scale-round-y (upstream,
+      used only for the container's own round()-computed width/height) were left out:
+      .pdf-page already sizes .textLayer correctly via `inset: 0` on a positioned
+      ancestor, so an invalid round() there just falls back to width/height:auto,
+      which inset:0 overrides anyway — confirmed not load-bearing here.
+
+   Re-check this block against the upstream file next time pdfjs-dist is upgraded.
+---------------------------- */
+.textLayer {
+  color-scheme: only light;
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  -webkit-text-size-adjust: none;
+  -moz-text-size-adjust: none;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 0;
+  --total-scale-factor: var(--scale-factor);
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+
+.textLayer.highlighting {
+  touch-action: none;
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  -webkit-user-select: text;
+  -moz-user-select: text;
+  user-select: text;
+}
+
+.textLayer > :not(.markedContent),
+.textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.textLayer .markedContent {
+  display: contents;
+}
+
+.textLayer span[role="img"] {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+.textLayer .highlight {
+  --highlight-bg-color: rgb(180 0 170 / 0.25);
+  --highlight-selected-bg-color: rgb(0 100 0 / 0.25);
+  --highlight-backdrop-filter: none;
+  --highlight-selected-backdrop-filter: none;
+  margin: -1px;
+  padding: 1px;
+  background-color: var(--highlight-bg-color);
+  backdrop-filter: var(--highlight-backdrop-filter);
+  border-radius: 4px;
+}
+
+@media screen and (forced-colors: active) {
+  .textLayer .highlight {
+    --highlight-bg-color: transparent;
+    --highlight-selected-bg-color: transparent;
+  }
+}
+
+.textLayer .highlight.appended {
+  position: initial;
+}
+
+.textLayer .highlight.begin {
+  border-radius: 4px 0 0 4px;
+}
+
+.textLayer .highlight.end {
+  border-radius: 0 4px 4px 0;
+}
+
+.textLayer .highlight.middle {
+  border-radius: 0;
+}
+
+.textLayer .highlight.selected {
+  background-color: var(--highlight-selected-bg-color);
+  backdrop-filter: var(--highlight-selected-backdrop-filter);
+  scroll-margin-top: 50px;
+}
+
+.textLayer ::-moz-selection {
+  background: rgba(0, 0, 255, 0.25);
+  background: color-mix(in srgb, AccentColor, transparent 50%);
+  color: transparent;
+}
+
+.textLayer ::selection {
+  background: rgba(0, 0, 255, 0.25);
+  background: color-mix(in srgb, AccentColor, transparent 50%);
+  color: transparent;
+}
+
+.textLayer.selectionRendering ::-moz-selection {
+  background: transparent;
+  color: transparent;
+}
+
+.textLayer.selectionRendering ::selection {
+  background: transparent;
+  color: transparent;
+}
+
+/* Avoids https://github.com/mozilla/pdf.js/issues/13840 in Chrome */
+.textLayer br::-moz-selection {
+  background: transparent;
+}
+.textLayer br::selection {
+  background: transparent;
+}
+
+.textLayer .endOfContent {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+.textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+/* ---------------------------
       Scrollbar
 ---------------------------- */
 * {
@@ -229,7 +407,7 @@ input[type="number"] {
   flex-direction: row;
   justify-content: center;
   align-items: center;
-  height: 50px;
+  min-height: 50px;
   background-color: #323639;
 }
 
@@ -237,6 +415,10 @@ input[type="number"] {
   display: flex;
   width: 100vw;
   height: calc(100vh - 50px);
+}
+
+.pdf-viewer-no-toolbar .pdf-viewer-wrapper {
+  height: 100vh;
 }
 
 .pdf-list-wrapper {

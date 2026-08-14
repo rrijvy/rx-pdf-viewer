@@ -1,25 +1,30 @@
 import { FC, useEffect, useRef } from "react";
-import { PDFDocumentProxy } from "pdfjs-dist";
+import { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { PdfViewerProps } from "../types";
 import ControlHelper from "../helpers/controlHelpers";
-import pdfjsLib from "../pdf";
+import pdfjsLib, { toDocumentInitParameters } from "../pdf";
 
+// Types as PdfViewerProps for workerSrc/documentSrc, but this is a thumbnail-only
+// rail with no toolbar — documentName/showToolbar don't apply here and are ignored.
 const PdfViewerScroll: FC<PdfViewerProps> = (props) => {
   const pdfPagesWrapper = useRef<HTMLDivElement>(null);
   const pdfRef = useRef<PDFDocumentProxy>();
+  const loadingTaskRef = useRef<PDFDocumentLoadingTask>();
   const controlHelperRef = useRef<ControlHelper>();
 
   useEffect(() => {
     (async () => {
       pdfjsLib.GlobalWorkerOptions.workerSrc = props.workerSrc;
-      pdfRef.current = await pdfjsLib.getDocument(props.documentSrc).promise;
+      const loadingTask = pdfjsLib.getDocument(toDocumentInitParameters(props.documentSrc));
+      loadingTaskRef.current = loadingTask;
+      pdfRef.current = await loadingTask.promise;
       controlHelperRef.current = new ControlHelper();
       controlHelperRef.current.TotalPages = pdfRef.current.numPages;
       renderPageList();
     })();
 
     return () => {
-      pdfRef.current?.destroy();
+      loadingTaskRef.current?.destroy();
     };
   }, [props.documentSrc, props.workerSrc]);
 
@@ -42,6 +47,7 @@ const PdfViewerScroll: FC<PdfViewerProps> = (props) => {
           canvas.width = viewport.width;
           let renderContext = {
             canvasContext: ctx,
+            canvas: canvas,
             viewport: viewport,
           };
           page.render(renderContext);

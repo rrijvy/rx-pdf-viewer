@@ -1,213 +1,26 @@
 import "pdfjs-dist/web/pdf_viewer.css";
 import "../styles.css";
-import pdfjsLib from "../pdf";
-import ControlHelper, { RenderCallback } from "../helpers/controlHelpers";
-import { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import { FC, useEffect, useRef, MouseEvent, FocusEvent } from "react";
+import { FC } from "react";
 import { PdfViewerProps } from "../types";
-import { ArrowLeft, ArrowRight, FaMinus, FaPlus } from "../assets/icons";
+import useRxPdfViewer from "../hooks/useRxPdfViewer";
+import NavigationControl from "./controls/navigationControl";
+import ZoomControl from "./controls/zoomControl";
+import PdfPageViewer from "./pdfPageViewer";
 
 const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const textLayeyRef = useRef<HTMLDivElement>(null);
-  const pdfContainerRef = useRef<HTMLDivElement>(null);
-  const pdfPagesWrapper = useRef<HTMLDivElement>(null);
-  const pdfRef = useRef<PDFDocumentProxy>();
-  const pageRendering = useRef(false);
-  const zoomControlRef = useRef<HTMLDivElement>(null);
-  const totalPagesRef = useRef<HTMLParagraphElement>(null);
-  const zoomLevelRef = useRef<HTMLSpanElement>(null);
-  const pageNoInputRef = useRef<HTMLInputElement>(null);
-  const renderTaskRef = useRef<RenderTask>();
-
-  const controlHelperRef = useRef<ControlHelper>();
-
-  useEffect(() => {
-    (async (param: PdfViewerProps) => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = props.workerSrc;
-      pdfRef.current = await pdfjsLib.getDocument(props.documentSrc).promise;
-      controlHelperRef.current = new ControlHelper(renderPage);
-      if (totalPagesRef.current) {
-        controlHelperRef.current.TotalPages = pdfRef.current.numPages;
-        totalPagesRef.current.innerHTML = pdfRef.current.numPages.toString();
-      }
-      renderPage(controlHelperRef.current.CurrentPageNumber, controlHelperRef.current.CurrentScaleValue);
-      renderPageList();
-    })(props);
-
-    return () => {
-      renderTaskRef.current?.cancel();
-      pdfRef.current?.destroy();
-    };
-  }, [props.documentSrc, props.workerSrc]);
-
-  const renderPageList = () => {
-    if (pdfRef.current && pdfPagesWrapper.current && controlHelperRef.current) {
-      pdfPagesWrapper.current.replaceChildren();
-      for (let i = 1; i <= controlHelperRef.current.TotalPages; i++) {
-        const newCanvas = document.createElement("canvas");
-        const newDiv = document.createElement("div");
-        newDiv.innerHTML = i.toString();
-        newDiv.classList.add("pb");
-        newCanvas.classList.add("pdf-list-item");
-        newCanvas.addEventListener("click", () => {
-          renderPage(i, controlHelperRef.current?.CurrentScaleValue);
-          if (controlHelperRef.current) {
-            controlHelperRef.current.CurrentPageNumber = i;
-          }
-        });
-        let scale = 0.18,
-          canvas = newCanvas,
-          ctx = newCanvas?.getContext("2d");
-        pdfRef.current.getPage(i).then((page) => {
-          if (!ctx) return;
-          let viewport = page.getViewport({ scale: scale });
-          canvas.height = viewport.height;
-          canvas.width = viewport.width;
-          let renderContext = {
-            canvasContext: ctx,
-            viewport: viewport,
-          };
-          page.render(renderContext);
-        });
-        pdfPagesWrapper.current.appendChild(newCanvas);
-        pdfPagesWrapper.current.appendChild(newDiv);
-      }
-    }
-  };
-
-  const renderPage: RenderCallback = (pageNum: number, zoomLevel?: number) => {
-    pageRendering.current = true;
-    renderTaskRef.current?.cancel();
-
-    if (pdfRef.current && canvasRef.current) {
-      let scale = zoomLevel || 1,
-        canvas = canvasRef.current,
-        ctx = canvasRef.current?.getContext("2d");
-
-      pdfRef.current.getPage(pageNum).then((page) => {
-        if (!ctx || !textLayeyRef.current) return;
-
-        textLayeyRef.current.setAttribute("class", "textLayer");
-        textLayeyRef.current.style.setProperty("--scale-factor", scale.toString());
-
-        if (zoomLevelRef.current && zoomLevel) {
-          zoomLevelRef.current.innerHTML = zoomLevel.toString();
-        }
-
-        if (pageNoInputRef.current) {
-          pageNoInputRef.current.value = pageNum.toString();
-        }
-
-        let viewport = page.getViewport({ scale: scale });
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
-        let renderContext = {
-          canvasContext: ctx,
-          viewport: viewport,
-        };
-
-        const renderTask = page.render(renderContext);
-        renderTaskRef.current = renderTask;
-        renderTask.promise
-          .then(() => {
-            return page.getTextContent();
-          })
-          .then((textContent) => {
-            if (textLayeyRef.current) {
-              pdfjsLib
-                .renderTextLayer({
-                  textContentSource: textContent,
-                  container: textLayeyRef.current,
-                  viewport: viewport,
-                  textDivs: [],
-                })
-                .promise.then(() => {
-                  pageRendering.current = false;
-                });
-            }
-          })
-          .catch((err) => {
-            if (err?.name !== "RenderingCancelledException") console.error(err);
-          });
-      });
-    }
-  };
-
-  const renderPreviousPage = (event: MouseEvent<HTMLButtonElement>): void => {
-    if (pageRendering.current) return;
-    controlHelperRef.current?.RenderPreviousPage();
-  };
-
-  const renderNextPage = (event: MouseEvent<HTMLButtonElement>): void => {
-    if (pageRendering.current) return;
-    controlHelperRef.current?.RenderNextPage();
-  };
-
-  const zoomIn = (event: MouseEvent<HTMLButtonElement>): void => {
-    if (pageRendering.current) return;
-    controlHelperRef.current?.ZoomIn();
-  };
-
-  const zoomOut = (event: MouseEvent<HTMLButtonElement>): void => {
-    if (pageRendering.current) return;
-    controlHelperRef.current?.ZoomOut();
-  };
-
-  const jumpToPage = (event: FocusEvent<HTMLInputElement>): void => {
-    if (pageRendering.current) return;
-    if (event.target.value) {
-      const value = parseInt(event.target.value);
-      controlHelperRef.current?.JumpToPage(value);
-      if (value >= 1 && value <= (controlHelperRef.current?.TotalPages ?? 0)) {
-        if (pageNoInputRef.current) {
-          pageNoInputRef.current.value = value.toString();
-        }
-      } else {
-        if (pageNoInputRef.current) {
-          pageNoInputRef.current.value = (controlHelperRef.current?.CurrentPageNumber ?? 1).toString();
-        }
-      }
-    }
-  };
-
-  console.log("::: Pdf viewer loaded :::");
+  const pdfViewerHook = useRxPdfViewer({ workerSrc: props.workerSrc, documentSrc: props.documentSrc });
+  const showToolbar = props.showToolbar ?? true;
 
   return (
-    <div style={{ height: "100vh" }}>
-      <div className="toolbar">
-        <div className="flex px">
-          <button className="btn-icon mr" type="button" title="arrow left" onClick={renderPreviousPage}>
-            <ArrowLeft />
-          </button>
-          <input className="mx bg-Black" type="number" placeholder="0" onBlur={jumpToPage} ref={pageNoInputRef} />
-          <span className="mx">/</span>
-          <span className="mx" ref={totalPagesRef}></span>
-          <button className="btn-icon ml" type="button" title="arrow right" onClick={renderNextPage}>
-            <ArrowRight />
-          </button>
+    <div style={{ height: "100vh" }} className={showToolbar ? undefined : "pdf-viewer-no-toolbar"}>
+      {showToolbar && (
+        <div className="toolbar">
+          {props.documentName && <div className="flex px">{props.documentName}</div>}
+          <NavigationControl pdfViewerHook={pdfViewerHook} />
+          <ZoomControl pdfViewerHook={pdfViewerHook} />
         </div>
-        <div className="flex px" ref={zoomControlRef}>
-          <button className="btn-icon mr" type="button" title="minus" onClick={zoomOut}>
-            <FaMinus />
-          </button>
-          <span className="mx" ref={zoomLevelRef} style={{ minWidth: "20px", textAlign: "center" }}>
-            {"ZOOM LEVEL"}
-          </span>
-          <button className="btn-icon ml" type="button" title="plus" onClick={zoomIn}>
-            <FaPlus />
-          </button>
-        </div>
-      </div>
-      <div className="pdf-viewer-wrapper">
-        <div className="pdf-list-wrapper" ref={pdfPagesWrapper}></div>
-        <div className="pdf-viewer" ref={pdfContainerRef}>
-          <div className="pdf-page">
-            <canvas ref={canvasRef} />
-            <div ref={textLayeyRef} />
-          </div>
-        </div>
-      </div>
+      )}
+      <PdfPageViewer pdfViewerHook={pdfViewerHook} />
     </div>
   );
 };
