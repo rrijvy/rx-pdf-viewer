@@ -28,12 +28,15 @@
   "devDependencies": {
     "@types/node": "^20.12.12",
     "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.7",
+    "react-dom": "^18.3.1",
     "tsup": "^8.0.2",
     "typescript": "^5.4.5",
     "vitest": "^1.6.0"
   },
   "peerDependencies": {
-    "react": "^18.3.1"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "dependencies": {
     "pdfjs-dist": "3.11.174"

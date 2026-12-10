@@ -1,98 +1,121 @@
-import { FC, useEffect, useRef } from "react";
-import { PDFDocumentProxy } from "pdfjs-dist";
+import "pdfjs-dist/web/pdf_viewer.css";
+import "../styles.css";
+import { FC, useEffect, useRef, useState } from "react";
+import { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { PdfViewerProps } from "../types";
-import ControlHelper from "../helpers/controlHelpers";
 import pdfjsLib from "../pdf";
 
-const PdfViewerScroll: FC<PdfViewerProps> = (props) => {
-  const pdfPagesWrapper = useRef<HTMLDivElement>(null);
+/**
+ * Continuous scrolling viewer: every page is laid out in one column,
+ * each page with its own canvas and its own selectable text layer.
+ */
+const PdfViewerScroll: FC<PdfViewerProps> = (props: PdfViewerProps) => {
+  const { workerSrc, documentSrc, scale = 1 } = props;
+
   const pdfRef = useRef<PDFDocumentProxy>();
-  const ovserverRef = useRef<MutationObserver>();
-  const controlHelperRef = useRef<ControlHelper>();
-  
+  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
+  const textLayerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const renderTasksRef = useRef<(RenderTask | undefined)[]>([]);
+
+  const [totalPages, setTotalPages] = useState(0);
+
   useEffect(() => {
+    let cancelled = false;
+    let loadedPdf: PDFDocumentProxy | undefined;
+
     (async () => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = props.workerSrc;
-      pdfRef.current = await pdfjsLib.getDocument(props.documentSrc).promise;
-      renderPageList();
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
+      const pdf = await pdfjsLib.getDocument(documentSrc).promise;
+      if (cancelled) {
+        pdf.destroy();
+        return;
+      }
+      loadedPdf = pdf;
+      pdfRef.current = pdf;
+      setTotalPages(pdf.numPages);
     })();
 
     return () => {
-      ovserverRef.current?.disconnect();
+      cancelled = true;
+      renderTasksRef.current.forEach((task) => task?.cancel());
+      renderTasksRef.current = [];
+      loadedPdf?.destroy();
+      pdfRef.current = undefined;
+      setTotalPages(0);
     };
-  }, []);
+  }, [workerSrc, documentSrc]);
 
-  const renderPageList = () => {
-    if (pdfRef.current && pdfPagesWrapper.current && controlHelperRef.current) {
-      for (let i = 1; i <= controlHelperRef.current.TotalPages; i++) {
-        const newCanvas = document.createElement("canvas");
-        const newDiv = document.createElement("div");
-        newDiv.innerHTML = i.toString();
-        newCanvas.classList.add("pdf-list-item");
-        let scale = .8,
-          canvas = newCanvas,
-          ctx = newCanvas?.getContext("2d");
-        pdfRef.current.getPage(i).then((page) => {
-          if (!ctx) return;
-          let viewport = page.getViewport({ scale: scale });
-          canvas.height = viewport.height;
-          canvas.width = viewport.width;
-          let renderContext = {
-            canvasContext: ctx,
-            viewport: viewport,
-          };
-          page.render(renderContext);
-        });
-        pdfPagesWrapper.current.appendChild(newCanvas);
-        pdfPagesWrapper.current.appendChild(newDiv);
+  useEffect(() => {
+    const pdf = pdfRef.current;
+    if (!pdf || totalPages === 0) return;
+
+    let cancelled = false;
+
+    const renderPage = async (pageNumber: number) => {
+      const canvas = canvasRefs.current[pageNumber - 1];
+      const textLayer = textLayerRefs.current[pageNumber - 1];
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !textLayer || !ctx) return;
+
+      const page = await pdf.getPage(pageNumber);
+      if (cancelled) return;
+
+      const viewport = page.getViewport({ scale });
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+
+      textLayer.replaceChildren();
+      textLayer.style.setProperty("--scale-factor", scale.toString());
+      textLayer.style.width = `${viewport.width}px`;
+      textLayer.style.height = `${viewport.height}px`;
+
+      const renderTask = page.render({ canvasContext: ctx, viewport });
+      renderTasksRef.current[pageNumber - 1] = renderTask;
+
+      try {
+        await renderTask.promise;
+      } catch {
+        return; // cancelled render, nothing to do
       }
-    }
-  };
+      if (cancelled) return;
 
-  const renderPage = (htmlCanvas: HTMLCanvasElement) => {
-    if (pdfRef.current && htmlCanvas) {
-      let scale = 1,
-        canvas = htmlCanvas,
-        ctx = htmlCanvas?.getContext("2d");
+      const textContent = await page.getTextContent();
+      if (cancelled) return;
 
-      pdfRef.current.getPage(pageNum).then((page) => {
-        if (!ctx || !textLayeyRef.current) return;
+      await pdfjsLib.renderTextLayer({
+        textContentSource: textContent,
+        container: textLayer,
+        viewport,
+        textDivs: [],
+      }).promise;
+    };
 
-        textLayeyRef.current.setAttribute("class", "textLayer");
-        textLayeyRef.current.style.setProperty("--scale-factor", scale.toString());
+    (async () => {
+      for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+        if (cancelled) return;
+        await renderPage(pageNumber);
+      }
+    })();
 
-        let viewport = page.getViewport({ scale: scale });
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
-        let renderContext = {
-          canvasContext: ctx,
-          viewport: viewport,
-        };
+    return () => {
+      cancelled = true;
+      renderTasksRef.current.forEach((task) => task?.cancel());
+    };
+  }, [totalPages, scale]);
 
-        const renderTask = page.render(renderContext);
-        renderTask.promise
-          .then(() => {
-            return page.getTextContent();
-          })
-          .then((textContent) => {
-            if (textLayeyRef.current) {
-              pdfjsLib
-                .renderTextLayer({
-                  textContentSource: textContent,
-                  container: textLayeyRef.current,
-                  viewport: viewport,
-                  textDivs: [],
-                })
-                .promise.then(() => {
-                  pageRendering.current = false;
-                });
-            }
-          });
-      });
-    }
-  };
-
-  return <div className="pdf-list-wrapper" ref={pdfPagesWrapper}></div>;
+  return (
+    <div className="pdf-scroll-wrapper">
+      {Array.from({ length: totalPages }, (_, index) => (
+        <div className="pdf-scroll-page" key={index}>
+          <div className="pdf-scroll-page-canvas">
+            <canvas ref={(el) => (canvasRefs.current[index] = el)} />
+            <div className="textLayer" ref={(el) => (textLayerRefs.current[index] = el)} />
+          </div>
+          <div className="pdf-scroll-page-number">{index + 1}</div>
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export default PdfViewerScroll;

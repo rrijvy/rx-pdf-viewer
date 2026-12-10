@@ -267,3 +267,57 @@ input[type="number"] {
   background-color: #616467;
   text-align: center;
 }
+
+/* ---------------------------
+      Continuous Scroll Viewer
+---------------------------- */
+.pdf-scroll-wrapper {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background-color: #616467;
+  text-align: center;
+}
+
+.pdf-scroll-page {
+  display: inline-block;
+  width: 100%;
+  padding: var(--base-padding) 0px;
+}
+
+.pdf-scroll-page-canvas {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.pdf-scroll-page-canvas > .textLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.pdf-scroll-page-number {
+  color: var(--white);
+  padding-top: var(--base-padding);
+  font-size: 12px;
+}
+
+/* ---------------------------
+      Slot API
+---------------------------- */
+.rx-pdf-page {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.rx-pdf-page > .textLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.pdf-list-item-active {
+  border: 4px solid #1b3f72;
+}

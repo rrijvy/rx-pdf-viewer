@@ -57,6 +57,35 @@ class ControlHelper {
     }
   }
 
+  public get CanGoNext(): boolean {
+    return !this.IsPageRendering && this.CurrentPageNumber < this.TotalPages;
+  }
+
+  public get CanGoPrevious(): boolean {
+    return !this.IsPageRendering && this.CurrentPageNumber > 1;
+  }
+
+  public get CanZoomIn(): boolean {
+    return !this.IsPageRendering && this.CurrentScaleValue <= 5;
+  }
+
+  public get CanZoomOut(): boolean {
+    return !this.IsPageRendering && this.CurrentScaleValue > 0.5;
+  }
+
+  public SetScale(scale: number) {
+    if (this.IsPageRendering) return;
+
+    if (scale >= 0.5 && scale <= 5.5) {
+      this.RenderPage?.(this.CurrentPageNumber, scale);
+      this.CurrentScaleValue = scale;
+    }
+  }
+
+  public ResetScale() {
+    this.SetScale(this.DefaultScaleValue);
+  }
+
   public JumpToPage(pageNumber: number) {
     if (this.IsPageRendering) return;
 
