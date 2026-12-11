@@ -5,10 +5,6 @@ import useRxPdf from "../../hooks/useRxPdf";
 import { PageSlotProps } from "../../types";
 import SlotHost from "./slot";
 
-/**
- * Paints a page onto a canvas with a selectable text layer on top.
- * Follows the current page unless `pageNumber` pins it to one page.
- */
 const Page: FC<PageSlotProps> = (props: PageSlotProps) => {
   const { container, className, style, pageNumber } = props;
   const { pdf, currentPage, scale, setRendering } = useRxPdf();
@@ -16,6 +12,7 @@ const Page: FC<PageSlotProps> = (props: PageSlotProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
   const renderTaskRef = useRef<RenderTask>();
+  const textLayerTaskRef = useRef<InstanceType<typeof pdfjsLib.TextLayer>>();
 
   const targetPage = pageNumber ?? currentPage;
 
@@ -26,9 +23,8 @@ const Page: FC<PageSlotProps> = (props: PageSlotProps) => {
 
     (async () => {
       const canvas = canvasRef.current;
-      const textLayer = textLayerRef.current;
-      const ctx = canvas?.getContext("2d");
-      if (!canvas || !textLayer || !ctx) return;
+      const textLayerDiv = textLayerRef.current;
+      if (!canvas || !textLayerDiv) return;
 
       setRendering(true);
 
@@ -40,29 +36,28 @@ const Page: FC<PageSlotProps> = (props: PageSlotProps) => {
         canvas.height = viewport.height;
         canvas.width = viewport.width;
 
-        // Clear the previous page's text nodes, otherwise they pile up.
-        textLayer.replaceChildren();
-        textLayer.style.setProperty("--scale-factor", scale.toString());
-        textLayer.style.width = `${viewport.width}px`;
-        textLayer.style.height = `${viewport.height}px`;
+        textLayerTaskRef.current?.cancel();
+        textLayerDiv.replaceChildren();
+        textLayerDiv.style.setProperty("--scale-factor", scale.toString());
+        pdfjsLib.setLayerDimensions(textLayerDiv, viewport);
 
         renderTaskRef.current?.cancel();
-        const renderTask = page.render({ canvasContext: ctx, viewport });
+        const renderTask = page.render({ canvas, viewport });
         renderTaskRef.current = renderTask;
         await renderTask.promise;
         if (cancelled) return;
 
-        const textContent = await page.getTextContent();
+        const textContentSource = await page.getTextContent();
         if (cancelled) return;
 
-        await pdfjsLib.renderTextLayer({
-          textContentSource: textContent,
-          container: textLayer,
+        const textLayer = new pdfjsLib.TextLayer({
+          textContentSource,
+          container: textLayerDiv,
           viewport,
-          textDivs: [],
-        }).promise;
+        });
+        textLayerTaskRef.current = textLayer;
+        await textLayer.render();
       } catch {
-        // A cancelled render throws; nothing to report.
       } finally {
         if (!cancelled) setRendering(false);
       }
@@ -71,6 +66,7 @@ const Page: FC<PageSlotProps> = (props: PageSlotProps) => {
     return () => {
       cancelled = true;
       renderTaskRef.current?.cancel();
+      textLayerTaskRef.current?.cancel();
     };
   }, [pdf, targetPage, scale, setRendering]);
 

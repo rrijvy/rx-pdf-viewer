@@ -11,7 +11,6 @@ import useRxPdf from "../hooks/useRxPdf";
 import { mockState, resetPdfMock } from "./pdfMock";
 import { renderWithViewer } from "./renderWithViewer";
 
-/** Prints the context so a test can assert on it as text. */
 const StateProbe = () => {
   const { currentPage, totalPages, scale, isLoading, error } = useRxPdf();
   return (

@@ -1,17 +1,13 @@
 import "pdfjs-dist/web/pdf_viewer.css";
 import "../styles.css";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PDFDocumentProxy } from "pdfjs-dist";
+import { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import pdfjsLib from "../pdf";
 import ControlHelper from "../helpers/controlHelpers";
+import { toDocumentParameters } from "../helpers/documentSource";
 import { RxPdfContext } from "../context/rxPdfContext";
 import { RxPdfContextValue, RxPdfViewerProps } from "../types";
 
-/**
- * The provider. It loads the document and owns all viewer state, but renders
- * nothing of its own except `children` — the host app decides the layout and
- * places each slot wherever it wants.
- */
 const RxPdfViewerRoot: FC<RxPdfViewerProps> = (props: RxPdfViewerProps) => {
   const { workerSrc, documentSrc, initialPage = 1, initialScale = 1, onDocumentLoad, onError, children } = props;
 
@@ -37,7 +33,7 @@ const RxPdfViewerRoot: FC<RxPdfViewerProps> = (props: RxPdfViewerProps) => {
 
   useEffect(() => {
     let cancelled = false;
-    let loadedPdf: PDFDocumentProxy | undefined;
+    let loadingTask: PDFDocumentLoadingTask | undefined;
 
     setIsLoading(true);
     setError(undefined);
@@ -45,12 +41,10 @@ const RxPdfViewerRoot: FC<RxPdfViewerProps> = (props: RxPdfViewerProps) => {
     (async () => {
       try {
         pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
-        const document = await pdfjsLib.getDocument(documentSrc).promise;
-        if (cancelled) {
-          document.destroy();
-          return;
-        }
-        loadedPdf = document;
+        loadingTask = pdfjsLib.getDocument(toDocumentParameters(documentSrc));
+        const document = await loadingTask.promise;
+        if (cancelled) return;
+
         controls.TotalPages = document.numPages;
         setPdf(document);
         setTotalPages(document.numPages);
@@ -67,12 +61,11 @@ const RxPdfViewerRoot: FC<RxPdfViewerProps> = (props: RxPdfViewerProps) => {
 
     return () => {
       cancelled = true;
-      loadedPdf?.destroy();
+      loadingTask?.destroy();
       setPdf(undefined);
       setTotalPages(0);
     };
-    // onDocumentLoad / onError are intentionally not dependencies: a host
-    // passing an inline arrow would reload the document on every render.
+
   }, [workerSrc, documentSrc]);
 
   const setRendering = useCallback(

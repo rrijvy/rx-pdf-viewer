@@ -17,10 +17,10 @@ npm install rx-pdf-viewer
 ## Contents
 
 - [Requirements](#requirements)
+- [Upgrading from 1.x](#upgrading-from-1x)
 - [Quick start](#quick-start)
 - [Step 1: the worker file](#step-1-the-worker-file)
 - [Step 2: the styles](#step-2-the-styles)
-- [Choosing an API](#choosing-an-api)
 - [The slot API](#the-slot-api)
   - [`RxPdfViewer` props](#rxpdfviewer-props)
   - [Slot reference](#slot-reference)
@@ -29,7 +29,6 @@ npm install rx-pdf-viewer
 - [Framework setup](#framework-setup)
 - [Recipes](#recipes)
 - [Continuous scrolling](#continuous-scrolling)
-- [The 1.0.x API](#the-10x-api)
 - [TypeScript](#typescript)
 - [Troubleshooting](#troubleshooting)
 - [Testing your own app](#testing-your-own-app)
@@ -43,11 +42,65 @@ npm install rx-pdf-viewer
 | --- | --- |
 | React | 18 or newer |
 | react-dom | 18 or newer (used for the portal escape hatch) |
-| Bundler | Anything that handles Cascading Style Sheets (CSS) imports — Vite, webpack, Next.js, Parcel |
-| pdf.js | 3.11.174, installed for you as a dependency |
+| Bundler | One that handles ES modules and Cascading Style Sheets (CSS) imports — Vite, webpack 5, Next.js, Parcel |
+| pdf.js | 6.5.438, installed for you as a dependency |
+
+This package is **ES modules only**, because pdf.js 6 is. There is no CommonJS
+(`require`) build. Every current bundler handles this; a plain `require()` from
+Node does not.
 
 React and react-dom are **peer dependencies**, so your app supplies them. You
 almost certainly have both already.
+
+---
+
+## Upgrading from 1.x
+
+2.0.0 moves to pdf.js 6 and removes the old fixed-layout components. There are
+two changes to make.
+
+**1. The worker path gained an `.mjs` extension.**
+
+```diff
+- workerSrc="/pdf.worker.min.js"
++ workerSrc="/pdf.worker.min.mjs"
+```
+
+Re-copy the file, since the old name no longer exists in `pdfjs-dist`:
+
+```bash
+cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/
+```
+
+If you load the worker from a Content Delivery Network (CDN), update both the
+version and the extension.
+
+**2. `PdfViewer` and friends are gone.** `PdfViewer`, `PdfControl`,
+`PdfPageViewer` and `useRxPdfViewer` have been removed in favour of
+`RxPdfViewer`, which does everything they did and lets you place the pieces
+yourself. The old fixed layout is four lines:
+
+```tsx
+<RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc="/file.pdf">
+  <RxPdfViewer.Toolbar />
+  <div style={{ display: "flex", height: "calc(100vh - 50px)" }}>
+    <RxPdfViewer.Thumbnails />
+    <div style={{ flex: 1, overflow: "auto", textAlign: "center" }}>
+      <RxPdfViewer.Page />
+    </div>
+  </div>
+</RxPdfViewer>
+```
+
+`documentSrc` still takes a string, a `URL` or an `ArrayBuffer`, exactly as
+before.
+
+Two smaller notes:
+
+- **The package is ES modules only**, with no CommonJS build. The previous
+  `.cjs` file was never referenced by the package, so nothing used it.
+- **The page-number box has its own class** now, `rx-pdf-page-input`. 1.x
+  styled every `<input>` on the page, which leaked into host apps.
 
 ---
 
@@ -59,7 +112,7 @@ import "rx-pdf-viewer/dist/index.css";
 
 export default function Reader() {
   return (
-    <RxPdfViewer workerSrc="/pdf.worker.min.js" documentSrc="/sample.pdf">
+    <RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc="/sample.pdf">
       <RxPdfViewer.Toolbar />
       <div style={{ display: "flex", height: "90vh" }}>
         <RxPdfViewer.Thumbnails />
@@ -92,12 +145,16 @@ Pick one of these three.
 Most reliable, and keeps working offline.
 
 ```bash
-cp node_modules/pdfjs-dist/build/pdf.worker.min.js public/
+cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/
 ```
 
 ```tsx
-<RxPdfViewer workerSrc="/pdf.worker.min.js" documentSrc="/sample.pdf">
+<RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc="/sample.pdf">
 ```
+
+> The worker is `pdf.worker.min.mjs`, with an `.mjs` extension. In pdf.js 5 and
+> earlier it was `pdf.worker.min.js`. If you are upgrading from
+> rx-pdf-viewer 1.x, this path has to change.
 
 To stop it going stale when pdf.js is upgraded, do the copy in a script instead
 of by hand:
@@ -105,12 +162,12 @@ of by hand:
 ```json
 {
   "scripts": {
-    "postinstall": "cp node_modules/pdfjs-dist/build/pdf.worker.min.js public/"
+    "postinstall": "cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/"
   }
 }
 ```
 
-On Windows, use `copy node_modules\\pdfjs-dist\\build\\pdf.worker.min.js public\\`.
+On Windows, use `copy node_modules\\pdfjs-dist\\build\\pdf.worker.min.mjs public\\`.
 
 ### Option B — let your bundler produce the URL
 
@@ -118,62 +175,56 @@ Vite and webpack 5 both understand this, and the version can never drift from
 your installed pdf.js:
 
 ```tsx
-import workerSrc from "pdfjs-dist/build/pdf.worker.min.js?url"; // Vite
+import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url"; // Vite
 
 <RxPdfViewer workerSrc={workerSrc} documentSrc="/sample.pdf">
 ```
 
 ```tsx
 // webpack 5
-const workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.js", import.meta.url).toString();
+const workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 ```
 
 ### Option C — a Content Delivery Network (CDN)
 
 Quickest to try, but it adds a third-party request and the version **must**
-match the pdf.js this library ships (3.11.174):
+match the pdf.js this library ships (6.5.438):
 
 ```tsx
 <RxPdfViewer
-  workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"
+  workerSrc="https://unpkg.com/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs"
   documentSrc="/sample.pdf"
 >
 ```
 
-> Point `workerSrc` at `pdf.worker.min.js`, not `pdf.min.js`. They are
+> Point `workerSrc` at `pdf.worker.min.mjs`, not `pdf.min.mjs`. They are
 > different files, and the second one fails in a way that is hard to read.
 
 ---
 
 ## Step 2: the styles
 
-The library ships one CSS file. It carries the pdf.js text-layer rules, which
-are **not optional** — without them the selectable text is mispositioned over
-the page instead of lining up with it.
-
 ```tsx
 import "rx-pdf-viewer/dist/index.css";
 ```
 
-Import it once, anywhere that runs before the viewer (your entry file is a good
-place). It also provides the default look of the toolbar, buttons and thumbnail
-strip. To restyle those, pass your own `className` to each slot — see
-[Slot reference](#slot-reference) — and the defaults step aside.
+Import it once, anywhere that runs before the viewer; your entry file is a good
+place.
 
----
+Two separate stylesheets are involved, and it helps to know which does what:
 
-## Choosing an API
+- **`rx-pdf-viewer/dist/index.css`** is this library's own look — the toolbar,
+  the buttons, the thumbnail strip, and the custom properties the pdf.js text
+  layer needs. Import it yourself, as above.
+- **pdf.js's `pdf_viewer.css`** positions the selectable text over the page.
+  You do *not* import this one: the library's JavaScript imports it, so your
+  bundler pulls it in automatically. This is why a bundler that can handle a
+  CSS import is a requirement.
 
-| | `RxPdfViewer` (slot API) | `PdfViewer` (1.0.x) |
-| --- | --- | --- |
-| Layout | Yours | Fixed: toolbar on top, thumbnails left |
-| Place controls anywhere | Yes | No |
-| Build your own controls | Yes, via `useRxPdf` | No |
-| Loading and error states | Exposed | Not exposed |
-| Status | Current | Kept working, no new features |
-
-Use `RxPdfViewer` for anything new. `PdfViewer` still works exactly as it did
-and is covered by tests, so upgrading the package will not break you.
+If text selection highlights the wrong place, the missing piece is almost
+always the first file. To restyle the library's defaults, pass your own
+`className` to each slot — see [Slot reference](#slot-reference) — and they
+step aside.
 
 ---
 
@@ -214,7 +265,7 @@ import { RxPdfViewer, Page, Toolbar, Thumbnails } from "rx-pdf-viewer";
 
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `workerSrc` | `string` | — | **Required.** URL of `pdf.worker.min.js`. |
+| `workerSrc` | `string` | — | **Required.** URL of `pdf.worker.min.mjs`. |
 | `documentSrc` | `string \| URL \| ArrayBuffer` | — | **Required.** The PDF. An `ArrayBuffer` lets you show a file the user picked, with no server round trip. |
 | `initialPage` | `number` | `1` | Page shown first. |
 | `initialScale` | `number` | `1` | Zoom shown first. `1` is 100%. |
@@ -351,7 +402,7 @@ what stops a fast click from starting two renders on the same canvas.
 Nothing special beyond the worker. Option B is the neatest:
 
 ```tsx
-import workerSrc from "pdfjs-dist/build/pdf.worker.min.js?url";
+import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import "rx-pdf-viewer/dist/index.css";
 ```
 
@@ -369,7 +420,7 @@ import "rx-pdf-viewer/dist/index.css";
 
 export default function PdfReader({ url }: { url: string }) {
   return (
-    <RxPdfViewer workerSrc="/pdf.worker.min.js" documentSrc={url}>
+    <RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc={url}>
       <RxPdfViewer.Toolbar />
       <RxPdfViewer.Page />
     </RxPdfViewer>
@@ -391,7 +442,7 @@ export default function Page() {
 }
 ```
 
-Put `pdf.worker.min.js` in `public/`, which is where `/pdf.worker.min.js`
+Put `pdf.worker.min.mjs` in `public/`, which is where `/pdf.worker.min.mjs`
 resolves to.
 
 ### Next.js (Pages Router)
@@ -433,7 +484,7 @@ function LocalFileReader() {
     <>
       <input type="file" accept="application/pdf" onChange={onPick} />
       {buffer && (
-        <RxPdfViewer workerSrc="/pdf.worker.min.js" documentSrc={buffer}>
+        <RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc={buffer}>
           <RxPdfViewer.Toolbar />
           <RxPdfViewer.Page />
         </RxPdfViewer>
@@ -516,7 +567,7 @@ and takes no toolbar.
 ```tsx
 import { PdfViewerScroll } from "rx-pdf-viewer";
 
-<PdfViewerScroll workerSrc="/pdf.worker.min.js" documentSrc="/report.pdf" scale={1.2} />;
+<PdfViewerScroll workerSrc="/pdf.worker.min.mjs" documentSrc="/report.pdf" scale={1.2} />;
 ```
 
 | Prop | Type | Default |
@@ -527,25 +578,6 @@ import { PdfViewerScroll } from "rx-pdf-viewer";
 
 It renders **every page up front**, so a long document costs a lot of memory.
 For a hundred-page file, prefer `RxPdfViewer` with a single `Page`.
-
----
-
-## The 1.0.x API
-
-Still exported, still tested, no changes needed:
-
-```tsx
-import { PdfViewer } from "rx-pdf-viewer";
-
-<PdfViewer workerSrc="/pdf.worker.min.js" documentSrc="/sample.pdf" />;
-```
-
-It renders a fixed layout: toolbar across the top, thumbnails down the left,
-page in the middle. `PdfControl`, `PdfPageViewer` and `useRxPdfViewer` are also
-still exported.
-
-> Earlier versions of this README documented a `fileUrl` prop. That was wrong —
-> the prop has always been `documentSrc`.
 
 ---
 
@@ -561,7 +593,7 @@ import type {
   PageSlotProps,
   ThumbnailsSlotProps,
   ButtonSlotProps,
-  PdfViewerProps,
+  PdfViewerScrollProps,
 } from "rx-pdf-viewer";
 ```
 
@@ -574,11 +606,13 @@ viewer state into a function of your own.
 
 | What you see | Usual cause |
 | --- | --- |
-| Blank area, console mentions the worker | `workerSrc` is wrong, or points at `pdf.min.js` instead of `pdf.worker.min.js` |
+| Blank area, console mentions the worker | `workerSrc` is wrong, or points at `pdf.min.mjs` instead of `pdf.worker.min.mjs` |
+| Worked on 1.x, broken after upgrading | The worker file is now `pdf.worker.min.mjs`. See [the worker file](#step-1-the-worker-file) |
+| `require() of ES Module` | This package is ESM only. Import it, do not `require()` it |
 | Page renders, but selecting text highlights the wrong place | `rx-pdf-viewer/dist/index.css` was never imported |
 | `useRxPdf must be called inside <RxPdfViewer>` | The component calling it is not under the provider — check it is a child, not a sibling |
 | `window is not defined` / `document is not defined` | Server-side rendering. See [Next.js](#nextjs-app-router) |
-| Text from the previous page lingers | A bug in `PdfViewer` on 1.0.39 and earlier. `RxPdfViewer` clears the text layer on every render |
+| `getDocument` type error in your own pdf.js code | pdf.js 6 wants `getDocument({ url })`, not `getDocument(url)` |
 | Worker fails only in production | The worker file is not deployed. Confirm it is in your published `public/` output |
 | `Setting up fake worker failed` | The `workerSrc` URL returns HTML (usually your app's 404 page) instead of JavaScript |
 | Thumbnails are slow on a big file | Every thumbnail renders at once. Lower `scale`, or leave `Thumbnails` out |
@@ -614,9 +648,23 @@ npm run test:coverage # coverage report
 npm run build         # emit dist/ with tsup
 ```
 
-Tests use vitest with jsdom and Testing Library. pdf.js is replaced by a stub
-in `src/test/pdfMock.ts` that records what the library asked it to render, so
-the assertions are about behaviour rather than pixels.
+Tests use vitest with Testing Library, in two layers:
+
+- **Component tests** run under jsdom with pdf.js replaced by a stub
+  (`src/test/pdfMock.ts`) that records what the library asked it to render. Fast,
+  and the assertions are about behaviour rather than pixels.
+- **Integration tests** (`src/test/realPdfjs.test.ts`) run under node against
+  the **real** pdf.js, loading a PDF built in memory by
+  `src/test/fixtures/makePdf.ts`. These exist so that a change in pdf.js's own
+  API is caught, which the mocked tests cannot see.
+
+Running the suite prints one pdf.js warning, `Please use the legacy build in
+Node.js environments`. That is expected: one test imports the package entry
+point — and so the browser build of pdf.js — to check every export is present,
+and jsdom is not a real browser.
+
+Rasterising a page is **not** covered. That needs a real canvas, so check it in
+a browser before publishing.
 
 ---
 
@@ -632,4 +680,4 @@ ISC.
 ## Acknowledgements
 
 Built on [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist), currently
-pinned to 3.11.174.
+pinned to 6.5.438.

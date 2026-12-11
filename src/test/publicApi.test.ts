@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as library from "../index";
 
-/**
- * Guards the published surface. A name disappearing from here is a breaking
- * change for anyone already on 1.0.x.
- */
 describe("public API", () => {
   const slotApi = ["RxPdfViewer", "useRxPdf"];
 
@@ -23,9 +19,9 @@ describe("public API", () => {
     "ZoomLevel",
   ];
 
-  const legacy = ["PdfViewer", "PdfControl", "PdfPageViewer", "useRxPdfViewer", "PdfViewerScroll"];
+  const viewers = ["PdfViewerScroll"];
 
-  it.each([...slotApi, ...slots, ...legacy])("exports %s", (name) => {
+  it.each([...slotApi, ...slots, ...viewers])("exports %s", (name) => {
     expect(library).toHaveProperty(name);
     expect(library[name as keyof typeof library]).toBeDefined();
   });
@@ -42,4 +38,11 @@ describe("public API", () => {
   it("does not leak a default export", () => {
     expect(library).not.toHaveProperty("default");
   });
+
+  it.each(["PdfViewer", "PdfControl", "PdfPageViewer", "useRxPdfViewer"])(
+    "no longer exports the 1.x name %s",
+    (name) => {
+      expect(library).not.toHaveProperty(name);
+    }
+  );
 });

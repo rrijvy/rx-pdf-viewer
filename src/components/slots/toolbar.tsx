@@ -5,11 +5,9 @@ import { ZoomControls } from "./zoom";
 import SlotHost from "./slot";
 
 type ToolbarSlotProps = SlotProps & {
-  /** Replace the default contents with your own arrangement of slots. */
   children?: ReactNode;
 };
 
-/** The default toolbar: page controls plus zoom controls. */
 const Toolbar: FC<ToolbarSlotProps> = (props: ToolbarSlotProps) => {
   const { container, className, style, children } = props;
 

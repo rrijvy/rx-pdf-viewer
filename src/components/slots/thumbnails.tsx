@@ -3,7 +3,6 @@ import useRxPdf from "../../hooks/useRxPdf";
 import { ThumbnailsSlotProps } from "../../types";
 import SlotHost from "./slot";
 
-/** A strip of clickable page previews. Clicking one jumps to that page. */
 const Thumbnails: FC<ThumbnailsSlotProps> = (props: ThumbnailsSlotProps) => {
   const { container, className, style, scale = 0.18, hidePageNumbers } = props;
   const { pdf, totalPages, currentPage, goToPage } = useRxPdf();
@@ -19,8 +18,7 @@ const Thumbnails: FC<ThumbnailsSlotProps> = (props: ThumbnailsSlotProps) => {
       for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
         if (cancelled) return;
         const canvas = canvasRefs.current[pageNumber - 1];
-        const ctx = canvas?.getContext("2d");
-        if (!canvas || !ctx) continue;
+        if (!canvas) continue;
 
         const page = await pdf.getPage(pageNumber);
         if (cancelled) return;
@@ -29,9 +27,9 @@ const Thumbnails: FC<ThumbnailsSlotProps> = (props: ThumbnailsSlotProps) => {
         canvas.height = viewport.height;
         canvas.width = viewport.width;
         try {
-          await page.render({ canvasContext: ctx, viewport }).promise;
+          await page.render({ canvas, viewport }).promise;
         } catch {
-          return; // cancelled
+          return;
         }
       }
     })();

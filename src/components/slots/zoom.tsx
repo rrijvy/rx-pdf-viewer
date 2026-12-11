@@ -4,7 +4,6 @@ import { ButtonSlotProps, SlotProps } from "../../types";
 import { FaMinus, FaPlus } from "../../assets/icons";
 import SlotHost from "./slot";
 
-/** Zooms in by one step. Disabled at maximum zoom and while rendering. */
 export const ZoomInButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   const { container, className, style, title = "Zoom in", children } = props;
   const { zoomIn, canZoomIn } = useRxPdf();
@@ -25,7 +24,6 @@ export const ZoomInButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   );
 };
 
-/** Zooms out by one step. Disabled at minimum zoom and while rendering. */
 export const ZoomOutButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   const { container, className, style, title = "Zoom out", children } = props;
   const { zoomOut, canZoomOut } = useRxPdf();
@@ -46,7 +44,6 @@ export const ZoomOutButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   );
 };
 
-/** Plain text: the current zoom, as a percentage. */
 export const ZoomLevel: FC<SlotProps> = (props: SlotProps) => {
   const { container, className, style } = props;
   const { scale } = useRxPdf();
@@ -60,7 +57,6 @@ export const ZoomLevel: FC<SlotProps> = (props: SlotProps) => {
   );
 };
 
-/** Minus / level / plus, grouped. */
 export const ZoomControls: FC<SlotProps> = (props: SlotProps) => {
   const { container, className, style } = props;
 

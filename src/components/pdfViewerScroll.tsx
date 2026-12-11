@@ -1,15 +1,12 @@
 import "pdfjs-dist/web/pdf_viewer.css";
 import "../styles.css";
 import { FC, useEffect, useRef, useState } from "react";
-import { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
-import { PdfViewerProps } from "../types";
+import { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { PdfViewerScrollProps } from "../types";
 import pdfjsLib from "../pdf";
+import { toDocumentParameters } from "../helpers/documentSource";
 
-/**
- * Continuous scrolling viewer: every page is laid out in one column,
- * each page with its own canvas and its own selectable text layer.
- */
-const PdfViewerScroll: FC<PdfViewerProps> = (props: PdfViewerProps) => {
+const PdfViewerScroll: FC<PdfViewerScrollProps> = (props: PdfViewerScrollProps) => {
   const { workerSrc, documentSrc, scale = 1 } = props;
 
   const pdfRef = useRef<PDFDocumentProxy>();
@@ -21,16 +18,14 @@ const PdfViewerScroll: FC<PdfViewerProps> = (props: PdfViewerProps) => {
 
   useEffect(() => {
     let cancelled = false;
-    let loadedPdf: PDFDocumentProxy | undefined;
+    let loadingTask: PDFDocumentLoadingTask | undefined;
 
     (async () => {
       pdfjsLib.GlobalWorkerOptions.workerSrc = workerSrc;
-      const pdf = await pdfjsLib.getDocument(documentSrc).promise;
-      if (cancelled) {
-        pdf.destroy();
-        return;
-      }
-      loadedPdf = pdf;
+      loadingTask = pdfjsLib.getDocument(toDocumentParameters(documentSrc));
+      const pdf = await loadingTask.promise;
+      if (cancelled) return;
+
       pdfRef.current = pdf;
       setTotalPages(pdf.numPages);
     })();
@@ -39,7 +34,7 @@ const PdfViewerScroll: FC<PdfViewerProps> = (props: PdfViewerProps) => {
       cancelled = true;
       renderTasksRef.current.forEach((task) => task?.cancel());
       renderTasksRef.current = [];
-      loadedPdf?.destroy();
+      loadingTask?.destroy();
       pdfRef.current = undefined;
       setTotalPages(0);
     };
@@ -54,8 +49,7 @@ const PdfViewerScroll: FC<PdfViewerProps> = (props: PdfViewerProps) => {
     const renderPage = async (pageNumber: number) => {
       const canvas = canvasRefs.current[pageNumber - 1];
       const textLayer = textLayerRefs.current[pageNumber - 1];
-      const ctx = canvas?.getContext("2d");
-      if (!canvas || !textLayer || !ctx) return;
+      if (!canvas || !textLayer) return;
 
       const page = await pdf.getPage(pageNumber);
       if (cancelled) return;
@@ -66,28 +60,26 @@ const PdfViewerScroll: FC<PdfViewerProps> = (props: PdfViewerProps) => {
 
       textLayer.replaceChildren();
       textLayer.style.setProperty("--scale-factor", scale.toString());
-      textLayer.style.width = `${viewport.width}px`;
-      textLayer.style.height = `${viewport.height}px`;
+      pdfjsLib.setLayerDimensions(textLayer, viewport);
 
-      const renderTask = page.render({ canvasContext: ctx, viewport });
+      const renderTask = page.render({ canvas, viewport });
       renderTasksRef.current[pageNumber - 1] = renderTask;
 
       try {
         await renderTask.promise;
       } catch {
-        return; // cancelled render, nothing to do
+        return;
       }
       if (cancelled) return;
 
-      const textContent = await page.getTextContent();
+      const textContentSource = await page.getTextContent();
       if (cancelled) return;
 
-      await pdfjsLib.renderTextLayer({
-        textContentSource: textContent,
+      await new pdfjsLib.TextLayer({
+        textContentSource,
         container: textLayer,
         viewport,
-        textDivs: [],
-      }).promise;
+      }).render();
     };
 
     (async () => {

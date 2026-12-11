@@ -1,131 +1,64 @@
 :root {
   --base-margin: 7px;
   --base-padding: 7px;
-  --black: #00000;
   --white: #ffffff;
-  --blur-800: #1b3f72;
-  --gray-50: #f4f5f6;
-  --gray-100: #edeef0;
   --gray-200: #d4d5d8;
-  --gray-300: #c3c5c9;
-  --gray-400: #a9acb1;
   --gray-500: #8b8e92;
-  --gray-600: #727579;
-  --gray-700: #616467;
-  --gray-800: #4c4e4f;
 }
 
-/* ---------------------------
-      Scrollbar
----------------------------- */
 * {
   scrollbar-width: thin;
 }
 
-/* Works on Chrome/Edge/Safari */
 *::-webkit-scrollbar {
   width: 5px;
   height: 2px;
 }
+
 *::-webkit-scrollbar-track {
-  background-color: var(--Gray200);
+  background-color: var(--gray-200);
   border-radius: 10px;
-}
-::-webkit-scrollbar-thumb {
-  border-radius: 10px;
-  background-color: var(--Gray500);
 }
 
-/* ---------------------------
-      Backgound Colors
----------------------------- */
-.bg-Black {
-  background-color: var(--black);
-}
-.bg-Blue800 {
-  background-color: var(--blur-800);
-}
-.bg-Gray50 {
-  background-color: var(--gray-50);
-}
-.bg-Gray100 {
-  background-color: var(--gray-100);
-}
-.bg-Gray200 {
-  background-color: var(--gray-200);
-}
-.bg-Gray300 {
-  background-color: var(--gray-300);
-}
-.bg-Gray400 {
-  background-color: var(--gray-400);
-}
-.bg-Gray500 {
+*::-webkit-scrollbar-thumb {
+  border-radius: 10px;
   background-color: var(--gray-500);
 }
-.bg-Gray600 {
-  background-color: var(--gray-600);
-}
-.bg-Gray700 {
-  background-color: var(--gray-700);
-}
-.bg-Gray800 {
-  background-color: var(--gray-800);
-}
 
-/* ---------------------------
-        Margins
----------------------------- */
-.m {
-  margin: var(--base-margin);
-}
-.mx {
-  margin: 0px var(--base-margin);
-}
-.my {
-  margin: var(--base-margin) 0px;
-}
 .ml {
   margin-left: var(--base-margin);
 }
+
 .mr {
   margin-right: var(--base-margin);
 }
-.mt {
-  margin-top: var(--base-margin);
-}
-.mb {
-  margin-bottom: var(--base-margin);
+
+.mx {
+  margin: 0px var(--base-margin);
 }
 
-/* ---------------------------
-        Paddings
----------------------------- */
-.p {
-  padding: var(--base-padding);
-}
 .px {
   padding: 0px var(--base-padding);
 }
-.py {
-  padding: var(--base-padding) 0px;
-}
-.pl {
-  padding-left: var(--base-padding);
-}
-.pr {
-  padding-right: var(--base-padding);
-}
-.pt {
-  padding-top: var(--base-padding);
-}
-.pb {
-  padding-bottom: var(--base-padding);
+
+.flex {
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
 }
 
-/* ---------------------------
-      Navigation Buttons
----------------------------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  height: 50px;
+  background-color: #323639;
+}
+
 .btn-icon {
   background-color: #ffffff;
   border: 1px solid #222222;
@@ -173,70 +106,29 @@
   transform: translate(-50%, -50%);
 }
 
-/* ---------------------------
-      Page Number Input  
----------------------------- */
-input {
-  border: none;
-  width: 20px;
+.rx-pdf-page-input {
   font-family: inherit;
   width: 30px;
   text-align: center;
   border: 0;
   outline: 0;
-  color: white;
+  color: var(--white);
   background: transparent;
   transition: border-color 0.2s;
 }
 
-input:focus-visible {
-  border-bottom: 1px solid white;
+.rx-pdf-page-input:focus-visible {
+  border-bottom: 1px solid var(--white);
 }
 
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
+.rx-pdf-page-input::-webkit-outer-spin-button,
+.rx-pdf-page-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-input[type="number"] {
+.rx-pdf-page-input[type="number"] {
   -moz-appearance: textfield;
-}
-
-/* ---------------------------
-      Custom Styles  
----------------------------- */
-.box-shadow {
-  border: 2px solid transparent;
-  box-shadow: -1px 5px 6px 0px #333333;
-}
-
-.hover-pointer:hover {
-  cursor: pointer;
-}
-
-.flex {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  height: 50px;
-  background-color: #323639;
-}
-
-.pdf-viewer-wrapper {
-  display: flex;
-  width: 100vw;
-  height: calc(100vh - 50px);
 }
 
 .pdf-list-wrapper {
@@ -256,21 +148,26 @@ input[type="number"] {
   border: 4px solid #1b3f72;
 }
 
+.pdf-list-item-active {
+  border: 4px solid #1b3f72;
+}
+
 .pdf-list-item-page-number {
-  padding-bottom: 7px;
+  padding-bottom: var(--base-padding);
+  color: var(--white);
 }
 
-.pdf-viewer {
+.rx-pdf-page {
   position: relative;
-  width: calc(100% - 300px);
-  overflow: auto;
-  background-color: #616467;
-  text-align: center;
+  display: inline-block;
+  line-height: 0;
 }
 
-/* ---------------------------
-      Continuous Scroll Viewer
----------------------------- */
+.rx-pdf-page > .textLayer {
+  top: 0;
+  left: 0;
+}
+
 .pdf-scroll-wrapper {
   width: 100%;
   height: 100%;
@@ -292,7 +189,6 @@ input[type="number"] {
 }
 
 .pdf-scroll-page-canvas > .textLayer {
-  position: absolute;
   top: 0;
   left: 0;
 }
@@ -303,21 +199,10 @@ input[type="number"] {
   font-size: 12px;
 }
 
-/* ---------------------------
-      Slot API
----------------------------- */
-.rx-pdf-page {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-.rx-pdf-page > .textLayer {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-.pdf-list-item-active {
-  border: 4px solid #1b3f72;
+.textLayer {
+  --scale-factor: 1;
+  --user-unit: 1;
+  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
 }

@@ -4,7 +4,6 @@ import { ButtonSlotProps, SlotProps } from "../../types";
 import { ArrowLeft, ArrowRight } from "../../assets/icons";
 import SlotHost from "./slot";
 
-/** Goes back one page. Disabled on the first page and while rendering. */
 export const PreviousPageButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   const { container, className, style, title = "Previous page", children } = props;
   const { previousPage, canGoPrevious } = useRxPdf();
@@ -25,7 +24,6 @@ export const PreviousPageButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) 
   );
 };
 
-/** Goes forward one page. Disabled on the last page and while rendering. */
 export const NextPageButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   const { container, className, style, title = "Next page", children } = props;
   const { nextPage, canGoNext } = useRxPdf();
@@ -46,7 +44,6 @@ export const NextPageButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   );
 };
 
-/** A page number box. Commits on Enter or on blur, and rejects out-of-range values. */
 export const PageInput: FC<SlotProps> = (props: SlotProps) => {
   const { container, className, style } = props;
   const { currentPage, totalPages, goToPage } = useRxPdf();
@@ -72,7 +69,7 @@ export const PageInput: FC<SlotProps> = (props: SlotProps) => {
   return (
     <SlotHost container={container}>
       <input
-        className={className ?? "mx"}
+        className={className ?? "rx-pdf-page-input mx"}
         style={style}
         type="number"
         min={1}
@@ -87,7 +84,6 @@ export const PageInput: FC<SlotProps> = (props: SlotProps) => {
   );
 };
 
-/** Plain text: the total number of pages. */
 export const PageCount: FC<SlotProps> = (props: SlotProps) => {
   const { container, className, style } = props;
   const { totalPages } = useRxPdf();
@@ -101,7 +97,6 @@ export const PageCount: FC<SlotProps> = (props: SlotProps) => {
   );
 };
 
-/** Prev / input / total / next, grouped. */
 export const PageControls: FC<SlotProps> = (props: SlotProps) => {
   const { container, className, style } = props;
 
