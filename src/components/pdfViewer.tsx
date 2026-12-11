@@ -181,8 +181,6 @@ const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
     }
   };
 
-  console.log("::: Pdf viewer loaded :::");
-
   return (
     <div style={{ height: "100vh" }}>
       <div className="toolbar">
