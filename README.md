@@ -33,6 +33,7 @@ npm install rx-pdf-viewer
 - [Troubleshooting](#troubleshooting)
 - [Testing your own app](#testing-your-own-app)
 - [Developing this library](#developing-this-library)
+  - [The browser demo](#the-browser-demo)
 
 ---
 
@@ -663,8 +664,22 @@ Node.js environments`. That is expected: one test imports the package entry
 point — and so the browser build of pdf.js — to check every export is present,
 and jsdom is not a real browser.
 
-Rasterising a page is **not** covered. That needs a real canvas, so check it in
-a browser before publishing.
+Rasterising a page is **not** covered by the tests. That needs a real canvas,
+so check it in the browser demo below before publishing.
+
+### The browser demo
+
+`demo/` is a small Vite app that mounts the library against a three-page PDF.
+Use it to see real drawing: canvas output, text-layer alignment, text
+selection, zoom, paging, thumbnails and the continuous-scroll viewer.
+
+```bash
+npm run demo       # serve the demo at http://localhost:5188
+npm run demo:pdf   # rebuild demo/public/sample.pdf, only if you change it
+```
+
+It imports from `src/` directly, not from `dist/`, so your edits show without
+building first.
 
 ---
 

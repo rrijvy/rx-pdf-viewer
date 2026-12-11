@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>rx-pdf-viewer demo</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #f5f5f5; }
+      .shell { display: grid; grid-template-columns: 180px 1fr; gap: 16px; padding: 16px; }
+      .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+      .bar button { padding: 4px 10px; }
+      .side { background: #fff; padding: 8px; max-height: 90vh; overflow: auto; }
+      .stage { background: #fff; padding: 12px; overflow: auto; max-height: 90vh; }
+      #status { font: 12px monospace; padding: 8px 16px; background: #222; color: #0f0; }
+    </style>
+  </head>
+  <body>
+    <div id="status">booting</div>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
