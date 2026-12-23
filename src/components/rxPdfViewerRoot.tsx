@@ -1,4 +1,3 @@
-import "pdfjs-dist/web/pdf_viewer.css";
 import "../styles.css";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";

@@ -212,18 +212,13 @@ import "rx-pdf-viewer/dist/index.css";
 Import it once, anywhere that runs before the viewer; your entry file is a good
 place.
 
-Two separate stylesheets are involved, and it helps to know which does what:
+It holds the library's own look — the toolbar, the buttons, the thumbnail strip —
+and the rules that position the selectable text over the page. You do not need
+pdf.js's own `pdf_viewer.css`, unless your app uses other pdf.js features such
+as annotations.
 
-- **`rx-pdf-viewer/dist/index.css`** is this library's own look — the toolbar,
-  the buttons, the thumbnail strip, and the custom properties the pdf.js text
-  layer needs. Import it yourself, as above.
-- **pdf.js's `pdf_viewer.css`** positions the selectable text over the page.
-  You do *not* import this one: the library's JavaScript imports it, so your
-  bundler pulls it in automatically. This is why a bundler that can handle a
-  CSS import is a requirement.
-
-If text selection highlights the wrong place, the missing piece is almost
-always the first file. To restyle the library's defaults, pass your own
+If text selection highlights the wrong place, this import is almost always what
+is missing. To restyle the library's defaults, pass your own
 `className` to each slot — see [Slot reference](#slot-reference) — and they
 step aside.
 
