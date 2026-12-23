@@ -38,7 +38,9 @@
     "dev": "vitest",
     "test": "vitest run",
     "build": "npm run clean && tsup ./src/index.ts --format cjs,esm --dts",
-    "lint": "tsc"
+    "lint": "tsc",
+    "playground": "npm --prefix playground run dev",
+    "playground:dist": "npm run build && npm --prefix playground run dev:dist"
   },
   "repository": {
     "type": "git",

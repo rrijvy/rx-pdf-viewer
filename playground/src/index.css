@@ -1,0 +1,55 @@
+/* The viewer fills the window (100vw x 100vh), so the controls float over it.
+   Only the panel is styled here, so the library's own styles show unmodified. */
+body {
+  margin: 0;
+}
+
+.playground-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 240px;
+  max-height: calc(100vh - 100px);
+  padding: 12px;
+  overflow: auto;
+  color: #1c1d1f;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.4);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+.playground-panel:not([open]) {
+  width: auto;
+}
+
+.playground-panel summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.playground-panel fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+
+.playground-panel p {
+  margin: 4px 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.playground-file input {
+  display: block;
+  max-width: 100%;
+}
+
+.playground-panel [role='alert'] {
+  padding: 8px;
+  color: #8c1d18;
+  background: #fdecea;
+}
