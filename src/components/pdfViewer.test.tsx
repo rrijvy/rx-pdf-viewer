@@ -1,5 +1,5 @@
 import { act, type ComponentProps } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PdfViewer from "./pdfViewer";
@@ -12,11 +12,11 @@ import PdfViewer from "./pdfViewer";
 // accessible names, thumbnail count, and click -> pdfjsLib.getPage wiring.
 const { TOTAL_PAGES, getPageMock, getDocumentMock } = vi.hoisted(() => {
   const TOTAL_PAGES = 3;
-  const getPageMock = vi.fn((_pageNum: number) =>
+  const getPageMock = vi.fn((pageNum: number) =>
     Promise.resolve({
       getViewport: () => ({ width: 100, height: 100 }),
       render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
-      getTextContent: () => Promise.resolve({ items: [] }),
+      getTextContent: (): Promise<{ items: { str: string }[] }> => Promise.resolve({ items: [{ str: `page ${pageNum}` }] }),
     })
   );
   const getDocumentMock = vi.fn(() => ({
@@ -30,10 +30,25 @@ vi.mock("../pdf", () => ({
   default: {
     GlobalWorkerOptions: {},
     getDocument: getDocumentMock,
-    TextLayer: vi.fn().mockImplementation(() => ({ render: () => Promise.resolve() })),
+    // Like the real one, this only ever appends to its container.
+    TextLayer: class {
+      constructor(private params: { textContentSource: { items: { str: string }[] }; container: HTMLElement }) {}
+      render() {
+        for (const item of this.params.textContentSource.items) {
+          const span = document.createElement("span");
+          span.textContent = item.str;
+          this.params.container.append(span);
+        }
+        return Promise.resolve();
+      }
+    },
   },
   toDocumentInitParameters: (src: unknown) => ({ url: src }),
 }));
+
+// jsdom has no 2d context, and without one renderPage stops before the text layer.
+const stubCanvasContext = () =>
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as unknown as null);
 
 const renderAndWaitForLoad = async (props: Partial<ComponentProps<typeof PdfViewer>> = {}) => {
   const utils = render(<PdfViewer workerSrc="worker.js" documentSrc="doc.pdf" {...props} />);
@@ -47,6 +62,10 @@ describe("PdfViewer", () => {
   beforeEach(() => {
     getPageMock.mockClear();
     getDocumentMock.mockClear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("mounts, loads the document, and renders an accessible toolbar", async () => {
@@ -76,6 +95,43 @@ describe("PdfViewer", () => {
       const callsForPageTwoAfterClick = getPageMock.mock.calls.filter((call) => call[0] === 2).length;
       expect(callsForPageTwoAfterClick).toBe(callsForPageTwoBeforeClick + 1);
     });
+  });
+
+  it("replaces the previous page's text layer on navigation and zoom", async () => {
+    stubCanvasContext();
+    const { container } = await renderAndWaitForLoad();
+    const texts = () => Array.from(container.querySelectorAll(".textLayer > span"), (span) => span.textContent);
+    await waitFor(() => expect(texts()).toEqual(["page 1"]));
+
+    await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(texts()).toEqual(["page 2"]));
+
+    await userEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    await waitFor(() => expect(screen.getByText("1.5")).toBeInTheDocument());
+    await waitFor(() => expect(texts()).toEqual(["page 2"]));
+  });
+
+  it("ignores a superseded page's text content when it arrives late", async () => {
+    stubCanvasContext();
+    let resolvePageOneText!: (content: { items: { str: string }[] }) => void;
+    const pageOneText = vi.fn(() => new Promise<{ items: { str: string }[] }>((resolve) => (resolvePageOneText = resolve)));
+    getPageMock.mockImplementationOnce(() =>
+      Promise.resolve({
+        getViewport: () => ({ width: 100, height: 100 }),
+        render: () => ({ promise: Promise.resolve(), cancel: vi.fn() }),
+        getTextContent: pageOneText,
+      })
+    );
+    const { container } = await renderAndWaitForLoad();
+    const texts = () => Array.from(container.querySelectorAll(".textLayer > span"), (span) => span.textContent);
+    await waitFor(() => expect(pageOneText).toHaveBeenCalled());
+
+    // Thumbnails, unlike the toolbar, can be clicked while a page is rendering.
+    await userEvent.click(container.querySelectorAll(".pdf-list-item")[1]);
+    await waitFor(() => expect(texts()).toEqual(["page 2"]));
+
+    await act(async () => resolvePageOneText({ items: [{ str: "page 1" }] }));
+    expect(texts()).toEqual(["page 2"]);
   });
 
   it("hides the toolbar when showToolbar is false", async () => {

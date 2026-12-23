@@ -58,6 +58,9 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
         return;
       }
 
+      // pdfjs-dist's TextLayer only appends, so without this every page/zoom
+      // change would stack its text on top of the previous one's.
+      textLayeyRef.current.replaceChildren();
       textLayeyRef.current.setAttribute("class", "textLayer");
       textLayeyRef.current.style.setProperty("--scale-factor", scale.toString());
 
@@ -83,6 +86,9 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
       renderTask.promise
         .then(() => page.getTextContent())
         .then((textContent) => {
+          // A newer render (e.g. a thumbnail click) took over while the text was
+          // loading. It owns the text layer and IsPageRendering now.
+          if (renderTaskRef.current !== renderTask) return;
           if (!textLayeyRef.current) {
             stopRendering();
             return;
