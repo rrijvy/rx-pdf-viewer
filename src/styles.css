@@ -19,11 +19,9 @@
       pdfjs-dist text layer
    Vendored from pdfjs-dist@6.2.108, node_modules/pdfjs-dist/web/pdf_viewer.css
    (the .textLayer rule and its .highlight/selection sub-rules; see the .textLayer
-   selector plus its nested content). tsup treats pdfjs-dist as an external dependency
-   and drops the CSS reached through its import chain when bundling this file into
-   dist/index.css, so consumers whose bundler won't resolve CSS imports from inside
-   node_modules (e.g. Next.js Pages Router) would otherwise lose text-layer alignment
-   entirely.
+   selector plus its nested content). Don't import the upstream file instead: its
+   `:root { color-scheme: light dark }` switches the whole host page to dark mode, and
+   some bundlers (e.g. Next.js Pages Router) reject CSS imports from node_modules.
 
    Two deliberate departures from a verbatim copy:
    1. Upstream now writes this block with native CSS nesting (`&.foo`, nested
@@ -196,20 +194,25 @@
 /* ---------------------------
       Scrollbar
 ---------------------------- */
-* {
+/* Only the viewer's own scroll areas, never the host page's. */
+.pdf-list-wrapper,
+.pdf-viewer {
   scrollbar-width: thin;
 }
 
 /* Works on Chrome/Edge/Safari */
-*::-webkit-scrollbar {
+.pdf-list-wrapper::-webkit-scrollbar,
+.pdf-viewer::-webkit-scrollbar {
   width: 5px;
   height: 2px;
 }
-*::-webkit-scrollbar-track {
+.pdf-list-wrapper::-webkit-scrollbar-track,
+.pdf-viewer::-webkit-scrollbar-track {
   background-color: var(--Gray200);
   border-radius: 10px;
 }
-::-webkit-scrollbar-thumb {
+.pdf-list-wrapper::-webkit-scrollbar-thumb,
+.pdf-viewer::-webkit-scrollbar-thumb {
   border-radius: 10px;
   background-color: var(--Gray500);
 }
@@ -369,7 +372,9 @@
 /* ---------------------------
       Page Number Input  
 ---------------------------- */
-input {
+/* Scoped by class so the host app's own inputs are left alone. The background
+   comes from .bg-Black, so it is not set here. */
+.pdf-page-number-input {
   border: none;
   width: 20px;
   font-family: inherit;
@@ -378,21 +383,20 @@ input {
   border: 0;
   outline: 0;
   color: white;
-  background: transparent;
   transition: border-color 0.2s;
 }
 
-input:focus-visible {
+.pdf-page-number-input:focus-visible {
   border-bottom: 1px solid white;
 }
 
-input::-webkit-outer-spin-button,
-input::-webkit-inner-spin-button {
+.pdf-page-number-input::-webkit-outer-spin-button,
+.pdf-page-number-input::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-input[type="number"] {
+.pdf-page-number-input[type="number"] {
   -moz-appearance: textfield;
 }
 
@@ -414,6 +418,15 @@ input[type="number"] {
   flex-direction: row;
   justify-content: center;
   align-items: center;
+}
+
+/* These surfaces are dark whatever the host page's theme is, so they set their
+   own text color and scheme (scrollbars, form controls) instead of inheriting. */
+.toolbar,
+.pdf-list-wrapper,
+.pdf-viewer {
+  color: var(--white);
+  color-scheme: dark;
 }
 
 .toolbar {

@@ -1,4 +1,3 @@
-import "pdfjs-dist/web/pdf_viewer.css";
 import "../styles.css";
 import { FC } from "react";
 import { PdfViewerProps } from "../types";

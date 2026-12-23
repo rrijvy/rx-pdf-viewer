@@ -43,7 +43,7 @@ const NavigationControl: FC<PdfPageViewerProps> = (props: PdfPageViewerProps) =>
       </label>
       <input
         id={pageNumberInputId}
-        className="mx bg-Black"
+        className="pdf-page-number-input mx bg-Black"
         type="number"
         placeholder="0"
         onBlur={jumpToPage}
