@@ -14,13 +14,24 @@ const PdfViewerScroll: FC<PdfViewerProps> = (props) => {
 
   useEffect(() => {
     (async () => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = props.workerSrc;
-      const loadingTask = pdfjsLib.getDocument(toDocumentInitParameters(props.documentSrc));
-      loadingTaskRef.current = loadingTask;
-      pdfRef.current = await loadingTask.promise;
-      controlHelperRef.current = new ControlHelper();
-      controlHelperRef.current.TotalPages = pdfRef.current.numPages;
-      renderPageList();
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = props.workerSrc;
+        const loadingTask = pdfjsLib.getDocument(toDocumentInitParameters(props.documentSrc));
+        loadingTaskRef.current = loadingTask;
+        pdfRef.current = await loadingTask.promise;
+        controlHelperRef.current = new ControlHelper();
+        controlHelperRef.current.TotalPages = pdfRef.current.numPages;
+        renderPageList();
+      } catch (err) {
+        // "Loading aborted" comes from this effect's own cleanup destroying a
+        // task that's still mid-setup (unmount, or documentSrc/workerSrc
+        // changing again quickly) — an intentional cancellation, not a real
+        // failure. See the matching catch in useRxPdfViewer.ts for both this
+        // exclusion and why the rest of this catch needs to exist at all.
+        if (err instanceof Error && err.message === "Loading aborted") return;
+        console.error(err);
+        props.onError?.(err instanceof Error ? err : new Error(String(err)));
+      }
     })();
 
     return () => {

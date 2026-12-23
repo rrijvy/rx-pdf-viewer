@@ -2,8 +2,34 @@
   "name": "rx-pdf-viewer",
   "version": "1.0.39",
   "type": "module",
+  "description": "A lightweight React PDF viewer built on pdfjs-dist, with a selectable text layer, thumbnail sidebar, and composable toolbar controls.",
+  "keywords": [
+    "react",
+    "pdf",
+    "pdf-viewer",
+    "pdfjs",
+    "pdf.js",
+    "pdfjs-dist",
+    "viewer",
+    "component"
+  ],
   "main": "dist/index.js",
+  "module": "dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./dist/index.css": "./dist/index.css",
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist"
   ],
@@ -24,14 +50,20 @@
     "url": "https://github.com/rrijvy/rx-pdf-viewer/issues"
   },
   "homepage": "https://github.com/rrijvy/rx-pdf-viewer#readme",
-  "description": "",
   "devDependencies": {
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.4",
     "@types/node": "^20.12.12",
     "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.3",
+    "jsdom": "^29.1.1",
     "rimraf": "^5.0.10",
     "tsup": "^8.0.2",
     "typescript": "^5.4.5",
-    "vitest": "^1.6.0"
+    "vite": "^8.2.1",
+    "vitest": "^4.1.10"
   },
   "peerDependencies": {
     "react": "^18.3.1",

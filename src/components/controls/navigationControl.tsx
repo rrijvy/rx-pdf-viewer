@@ -1,9 +1,10 @@
-import { MouseEvent, FocusEvent, FC } from "react";
+import { MouseEvent, FocusEvent, FC, useId } from "react";
 import { PdfPageViewerProps } from "../../types";
 import { ArrowLeft, ArrowRight } from "../../assets/icons";
 
 const NavigationControl: FC<PdfPageViewerProps> = (props: PdfPageViewerProps) => {
   const { pdfViewerHook } = props;
+  const pageNumberInputId = useId();
 
   const renderPreviousPage = (event: MouseEvent<HTMLButtonElement>): void => {
     if (pdfViewerHook.pdfControls.IsPageRendering) return;
@@ -34,13 +35,23 @@ const NavigationControl: FC<PdfPageViewerProps> = (props: PdfPageViewerProps) =>
 
   return (
     <div className="flex px">
-      <button className="btn-icon mr" type="button" title="arrow left" onClick={renderPreviousPage}>
+      <button className="btn-icon mr" type="button" title="Previous page" aria-label="Previous page" onClick={renderPreviousPage}>
         <ArrowLeft />
       </button>
-      <input className="mx bg-Black" type="number" placeholder="0" onBlur={jumpToPage} ref={pdfViewerHook.refs.pageNoInput} />
+      <label htmlFor={pageNumberInputId} className="visually-hidden">
+        Page number
+      </label>
+      <input
+        id={pageNumberInputId}
+        className="mx bg-Black"
+        type="number"
+        placeholder="0"
+        onBlur={jumpToPage}
+        ref={pdfViewerHook.refs.pageNoInput}
+      />
       <span className="mx">/</span>
       <span className="mx" ref={pdfViewerHook.refs.totalPages}></span>
-      <button className="btn-icon ml" type="button" title="arrow right" onClick={renderNextPage}>
+      <button className="btn-icon ml" type="button" title="Next page" aria-label="Next page" onClick={renderNextPage}>
         <ArrowRight />
       </button>
     </div>

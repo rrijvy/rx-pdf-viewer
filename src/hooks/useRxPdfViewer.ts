@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { PdfViewerHookParams } from "../types";
 
+const toError = (value: unknown): Error => (value instanceof Error ? value : new Error(String(value)));
+
 const useRxPdfViewer = (params: PdfViewerHookParams) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayeyRef = useRef<HTMLDivElement>(null);
@@ -18,64 +20,88 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
 
   const renderTaskRef = useRef<RenderTask>();
 
+  // Kept current on every render so renderPage's catch block (a closure fixed
+  // at the ControlHelper it's constructed with, on the first render only —
+  // see the controlHelperRef comment below) always calls the consumer's
+  // latest onError, not whichever one happened to exist on mount.
+  const onErrorRef = useRef(params.onError);
+  onErrorRef.current = params.onError;
+
   const renderPage: RenderCallback = (pageNum: number, zoomLevel?: number) => {
     if (!controlHelperRef.current) return;
 
     controlHelperRef.current.IsPageRendering = true;
     renderTaskRef.current?.cancel();
 
-    if (pdfRef.current && canvasRef.current) {
-      let scale = zoomLevel || 1,
-        canvas = canvasRef.current,
-        ctx = canvasRef.current?.getContext("2d");
+    // Every exit below must call stopRendering(), or IsPageRendering gets
+    // stuck true and silently blocks all future navigation/zoom — except the
+    // RenderingCancelledException branch, which means a *newer* renderPage
+    // call already superseded this one and owns clearing the flag itself.
+    const stopRendering = () => {
+      if (controlHelperRef.current) {
+        controlHelperRef.current.IsPageRendering = false;
+      }
+    };
 
-      pdfRef.current.getPage(pageNum).then((page) => {
-        if (!ctx || !textLayeyRef.current) return;
-
-        textLayeyRef.current.setAttribute("class", "textLayer");
-        textLayeyRef.current.style.setProperty("--scale-factor", scale.toString());
-
-        if (zoomLevelRef.current && zoomLevel) {
-          zoomLevelRef.current.innerHTML = zoomLevel.toString();
-        }
-
-        if (pageNoInputRef.current) {
-          pageNoInputRef.current.value = pageNum.toString();
-        }
-
-        let viewport = page.getViewport({ scale: scale });
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
-        let renderContext = {
-          canvasContext: ctx,
-          canvas: canvas,
-          viewport: viewport,
-        };
-
-        const renderTask = page.render(renderContext);
-        renderTaskRef.current = renderTask;
-        renderTask.promise
-          .then(() => page.getTextContent())
-          .then((textContent) => {
-            if (textLayeyRef.current) {
-              new pdfjsLib.TextLayer({
-                textContentSource: textContent,
-                container: textLayeyRef.current,
-                viewport: viewport,
-              })
-                .render()
-                .then(() => {
-                  if (controlHelperRef.current) {
-                    controlHelperRef.current.IsPageRendering = false;
-                  }
-                });
-            }
-          })
-          .catch((err) => {
-            if (err?.name !== "RenderingCancelledException") console.error(err);
-          });
-      });
+    if (!pdfRef.current || !canvasRef.current) {
+      stopRendering();
+      return;
     }
+
+    let scale = zoomLevel || 1,
+      canvas = canvasRef.current,
+      ctx = canvasRef.current?.getContext("2d");
+
+    pdfRef.current.getPage(pageNum).then((page) => {
+      if (!ctx || !textLayeyRef.current) {
+        stopRendering();
+        return;
+      }
+
+      textLayeyRef.current.setAttribute("class", "textLayer");
+      textLayeyRef.current.style.setProperty("--scale-factor", scale.toString());
+
+      if (zoomLevelRef.current && zoomLevel) {
+        zoomLevelRef.current.innerHTML = zoomLevel.toString();
+      }
+
+      if (pageNoInputRef.current) {
+        pageNoInputRef.current.value = pageNum.toString();
+      }
+
+      let viewport = page.getViewport({ scale: scale });
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+      let renderContext = {
+        canvasContext: ctx,
+        canvas: canvas,
+        viewport: viewport,
+      };
+
+      const renderTask = page.render(renderContext);
+      renderTaskRef.current = renderTask;
+      renderTask.promise
+        .then(() => page.getTextContent())
+        .then((textContent) => {
+          if (!textLayeyRef.current) {
+            stopRendering();
+            return;
+          }
+          new pdfjsLib.TextLayer({
+            textContentSource: textContent,
+            container: textLayeyRef.current,
+            viewport: viewport,
+          })
+            .render()
+            .then(stopRendering);
+        })
+        .catch((err) => {
+          if (err?.name === "RenderingCancelledException") return;
+          console.error(err);
+          onErrorRef.current?.(toError(err));
+          stopRendering();
+        });
+    });
   };
 
   const pdfRef = useRef<PDFDocumentProxy>();
@@ -84,18 +110,49 @@ const useRxPdfViewer = (params: PdfViewerHookParams) => {
 
   useEffect(() => {
     (async (params: PdfViewerHookParams) => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = params.workerSrc;
-      const loadingTask = pdfjsLib.getDocument(toDocumentInitParameters(params.documentSrc));
-      loadingTaskRef.current = loadingTask;
-      pdfRef.current = await loadingTask.promise;
-      controlHelperRef.current = new ControlHelper(renderPage);
-
-      if (totalPagesRef.current) {
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = params.workerSrc;
+        const loadingTask = pdfjsLib.getDocument(toDocumentInitParameters(params.documentSrc));
+        loadingTaskRef.current = loadingTask;
+        pdfRef.current = await loadingTask.promise;
+        // Reset the *existing* instance in place rather than assigning a new
+        // one to controlHelperRef.current: the hook's return value below is
+        // evaluated once at initial render (before this effect ever runs), so
+        // NavigationControl/ZoomControl close over that first instance for the
+        // component's whole lifetime — nothing here triggers a re-render that
+        // would hand them a replacement. Swapping the instance orphans their
+        // copy, permanently stuck at the constructor's TotalPages=1 default, so
+        // every bounds check (`CurrentPageNumber < TotalPages`) silently blocks
+        // Next/Previous/JumpToPage for any real multi-page document.
+        controlHelperRef.current.Reset();
+        // TotalPages must be set unconditionally: renderPageList()'s loop bound
+        // and every ControlHelper navigation guard depend on it regardless of
+        // whether the toolbar (and therefore totalPagesRef) exists at all.
         controlHelperRef.current.TotalPages = pdfRef.current.numPages;
-        totalPagesRef.current.innerHTML = pdfRef.current.numPages.toString();
+
+        if (totalPagesRef.current) {
+          totalPagesRef.current.innerHTML = pdfRef.current.numPages.toString();
+        }
+        renderPage(controlHelperRef.current.CurrentPageNumber, controlHelperRef.current.CurrentScaleValue);
+        renderPageList();
+      } catch (err) {
+        // This effect's own cleanup below calls loadingTaskRef.current?.destroy()
+        // on unmount or a newer documentSrc/workerSrc superseding this load —
+        // if that destroy() lands mid-setup, pdfjs-dist throws a plain
+        // "Loading aborted" Error. That's an intentional cancellation, not a
+        // real failure, so it's excluded the same way RenderingCancelledException
+        // is excluded in renderPage's catch above (confirmed against pdfjs-dist's
+        // own source: this exact string, thrown only from a destroyed task).
+        if (err instanceof Error && err.message === "Loading aborted") return;
+        // Previously uncaught otherwise: a bad URL, a corrupt file, a
+        // password-protected PDF, or a network failure would throw here with
+        // zero signal to the consumer — and on a failed *switch* specifically,
+        // everything below this point (including the Reset() above) never
+        // runs, so the component keeps silently showing whichever document
+        // loaded last.
+        console.error(err);
+        onErrorRef.current?.(toError(err));
       }
-      renderPage(controlHelperRef.current.CurrentPageNumber, controlHelperRef.current.CurrentScaleValue);
-      renderPageList();
     })(params);
 
     return () => {

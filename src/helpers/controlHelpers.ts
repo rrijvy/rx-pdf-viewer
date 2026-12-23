@@ -65,6 +65,13 @@ class ControlHelper {
       this.CurrentPageNumber = pageNumber;
     }
   }
+
+  public Reset() {
+    this.TotalPages = 1;
+    this.CurrentPageNumber = 1;
+    this.CurrentScaleValue = 1;
+    this.IsPageRendering = false;
+  }
 }
 
 export default ControlHelper;

@@ -8,7 +8,7 @@ import ZoomControl from "./controls/zoomControl";
 import PdfPageViewer from "./pdfPageViewer";
 
 const PdfViewer: FC<PdfViewerProps> = (props: PdfViewerProps) => {
-  const pdfViewerHook = useRxPdfViewer({ workerSrc: props.workerSrc, documentSrc: props.documentSrc });
+  const pdfViewerHook = useRxPdfViewer({ workerSrc: props.workerSrc, documentSrc: props.documentSrc, onError: props.onError });
   const showToolbar = props.showToolbar ?? true;
 
   return (
