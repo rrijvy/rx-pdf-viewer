@@ -1,4 +1,18 @@
-export const makePdf = (pageTexts: string[] = ["Hello rx-pdf-viewer"]): Uint8Array => {
+import { protect } from "./encrypt";
+
+type Extras = {
+  /** Added to every page, such as its links. */
+  annotations?: string;
+  /** Added to the catalog. */
+  catalog?: string;
+  password?: string;
+  /** Whole objects, numbered from after the last page. */
+  objects?: string[];
+};
+
+export const makePdf = (pageTexts: string[] = ["Hello rx-pdf-viewer"], extras: Extras = {}): Uint8Array => {
+  const { annotations = "", catalog = "", password, objects: more = [] } = extras;
+  const protection = password === undefined ? undefined : protect(password);
   const pageCount = pageTexts.length;
 
   const fontId = 3;
@@ -7,7 +21,7 @@ export const makePdf = (pageTexts: string[] = ["Hello rx-pdf-viewer"]): Uint8Arr
 
   const objects: string[] = [];
 
-  objects.push(`<< /Type /Catalog /Pages 2 0 R >>`);
+  objects.push(`<< /Type /Catalog /Pages 2 0 R ${catalog} >>`);
   objects.push(
     `<< /Type /Pages /Kids [${pageTexts
       .map((_, index) => `${pageId(index)} 0 R`)
@@ -19,11 +33,14 @@ export const makePdf = (pageTexts: string[] = ["Hello rx-pdf-viewer"]): Uint8Arr
     objects.push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] ` +
         `/Resources << /Font << /F1 ${fontId} 0 R >> >> ` +
-        `/Contents ${contentId(index)} 0 R >>`
+        `/Annots [${annotations}] /Contents ${contentId(index)} 0 R >>`
     );
-    const stream = `BT /F1 12 Tf 10 40 Td (${text.replace(/([()\\])/g, "\\$1")}) Tj ET`;
+    const plain = `BT /F1 12 Tf 10 40 Td (${text.replace(/([()\\])/g, "\\$1")}) Tj ET`;
+    const stream = protection?.stream(plain, contentId(index)) ?? plain;
     objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
   });
+
+  objects.push(...more);
 
   let pdf = "%PDF-1.7\n";
   const offsets: number[] = [];
@@ -39,7 +56,7 @@ export const makePdf = (pageTexts: string[] = ["Hello rx-pdf-viewer"]): Uint8Arr
   for (const offset of offsets) {
     pdf += `${offset.toString().padStart(10, "0")} 00000 n \n`;
   }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R ${protection?.trailer ?? ""} >>\n`;
   pdf += `startxref\n${xrefOffset}\n%%EOF\n`;
 
   const bytes = new Uint8Array(pdf.length);

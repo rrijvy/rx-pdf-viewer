@@ -1,61 +1,62 @@
-import { FC, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { FC } from "react";
+import { displaySize } from "../../helpers/layout";
+import useInternals from "../../hooks/useInternals";
+import useOnScreen from "../../hooks/useOnScreen";
+import usePageCanvas from "../../hooks/usePageCanvas";
 import useRxPdf from "../../hooks/useRxPdf";
-import { ThumbnailsSlotProps } from "../../types";
+import type { ThumbnailsSlotProps } from "../../types";
 import SlotHost from "./slot";
+
+type ThumbnailProps = { pageNumber: number; scale: number; hidePageNumber?: boolean };
+
+const Thumbnail: FC<ThumbnailProps> = ({ pageNumber, scale, hidePageNumber }) => {
+  const { currentPage, rotation, goToPage } = useRxPdf();
+  const { pageSizes } = useInternals();
+
+  const pictureRef = useRef<HTMLSpanElement>(null);
+  usePageCanvas(pictureRef, { pageNumber, scale, enabled: useOnScreen(pictureRef) });
+
+  return (
+    <button
+      className="rx-pdf-thumbnail"
+      type="button"
+      aria-label={`Go to page ${pageNumber}`}
+      aria-current={pageNumber === currentPage ? "page" : undefined}
+      onClick={() => goToPage(pageNumber)}
+    >
+      <span
+        className="rx-pdf-thumbnail-picture"
+        ref={pictureRef}
+        style={displaySize(pageSizes[pageNumber - 1], scale, rotation)}
+      />
+      {!hidePageNumber && <span className="rx-pdf-thumbnail-number">{pageNumber}</span>}
+    </button>
+  );
+};
 
 const Thumbnails: FC<ThumbnailsSlotProps> = (props: ThumbnailsSlotProps) => {
   const { container, className, style, scale = 0.18, hidePageNumbers } = props;
-  const { pdf, totalPages, currentPage, goToPage } = useRxPdf();
+  const { totalPages, currentPage } = useRxPdf();
+  const listRef = useRef<HTMLDivElement>(null);
 
-  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([]);
-
+  // Not `scrollIntoView`, which would also scroll the host page.
   useEffect(() => {
-    if (!pdf || totalPages === 0) return;
-
-    let cancelled = false;
-
-    (async () => {
-      for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
-        if (cancelled) return;
-        const canvas = canvasRefs.current[pageNumber - 1];
-        if (!canvas) continue;
-
-        const page = await pdf.getPage(pageNumber);
-        if (cancelled) return;
-
-        const viewport = page.getViewport({ scale });
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
-        try {
-          await page.render({ canvas, viewport }).promise;
-        } catch {
-          return;
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pdf, totalPages, scale]);
+    const list = listRef.current;
+    const current = list?.querySelector('[aria-current="page"]');
+    if (!list || !current) return;
+    const outer = list.getBoundingClientRect();
+    const inner = current.getBoundingClientRect();
+    if (inner.top < outer.top) list.scrollTop -= outer.top - inner.top;
+    else if (inner.bottom > outer.bottom) list.scrollTop += inner.bottom - outer.bottom;
+  }, [currentPage, totalPages]);
 
   return (
     <SlotHost container={container}>
-      <div className={className ?? "pdf-list-wrapper"} style={style}>
-        {Array.from({ length: totalPages }, (_, index) => {
-          const pageNumber = index + 1;
-          const isCurrent = pageNumber === currentPage;
-          return (
-            <div key={pageNumber}>
-              <canvas
-                className={isCurrent ? "pdf-list-item pdf-list-item-active" : "pdf-list-item"}
-                ref={(element) => (canvasRefs.current[index] = element)}
-                onClick={() => goToPage(pageNumber)}
-              />
-              {!hidePageNumbers && <div className="pdf-list-item-page-number">{pageNumber}</div>}
-            </div>
-          );
-        })}
+      <div className={className ?? "rx-pdf-thumbnails"} style={style} ref={listRef}>
+        {Array.from({ length: totalPages }, (_, index) => (
+          <Thumbnail key={index + 1} pageNumber={index + 1} scale={scale} hidePageNumber={hidePageNumbers} />
+        ))}
       </div>
     </SlotHost>
   );

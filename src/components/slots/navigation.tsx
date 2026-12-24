@@ -1,6 +1,7 @@
-import { ChangeEvent, FC, KeyboardEvent, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ChangeEvent, FC, KeyboardEvent } from "react";
 import useRxPdf from "../../hooks/useRxPdf";
-import { ButtonSlotProps, SlotProps } from "../../types";
+import type { ButtonSlotProps, SlotProps } from "../../types";
 import { ArrowLeft, ArrowRight } from "../../assets/icons";
 import SlotHost from "./slot";
 
@@ -11,7 +12,7 @@ export const PreviousPageButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) 
   return (
     <SlotHost container={container}>
       <button
-        className={className ?? "btn-icon"}
+        className={className ?? "rx-pdf-button"}
         style={style}
         type="button"
         title={title}
@@ -31,7 +32,7 @@ export const NextPageButton: FC<ButtonSlotProps> = (props: ButtonSlotProps) => {
   return (
     <SlotHost container={container}>
       <button
-        className={className ?? "btn-icon"}
+        className={className ?? "rx-pdf-button"}
         style={style}
         type="button"
         title={title}
@@ -69,7 +70,7 @@ export const PageInput: FC<SlotProps> = (props: SlotProps) => {
   return (
     <SlotHost container={container}>
       <input
-        className={className ?? "rx-pdf-page-input mx"}
+        className={className ?? "rx-pdf-page-input"}
         style={style}
         type="number"
         min={1}
@@ -77,7 +78,8 @@ export const PageInput: FC<SlotProps> = (props: SlotProps) => {
         value={draft}
         title="Page number"
         onChange={(event: ChangeEvent<HTMLInputElement>) => setDraft(event.target.value)}
-        onBlur={commit}
+        // Otherwise leaving the box would scroll back to the top of the page.
+        onBlur={() => draft !== currentPage.toString() && commit()}
         onKeyDown={onKeyDown}
       />
     </SlotHost>
@@ -90,7 +92,7 @@ export const PageCount: FC<SlotProps> = (props: SlotProps) => {
 
   return (
     <SlotHost container={container}>
-      <span className={className ?? "mx"} style={style}>
+      <span className={className} style={style}>
         {totalPages}
       </span>
     </SlotHost>
@@ -102,12 +104,12 @@ export const PageControls: FC<SlotProps> = (props: SlotProps) => {
 
   return (
     <SlotHost container={container}>
-      <div className={className ?? "flex px"} style={style}>
-        <PreviousPageButton className="btn-icon mr" />
+      <div className={className ?? "rx-pdf-group"} style={style}>
+        <PreviousPageButton />
         <PageInput />
-        <span className="mx">/</span>
+        <span>/</span>
         <PageCount />
-        <NextPageButton className="btn-icon ml" />
+        <NextPageButton />
       </div>
     </SlotHost>
   );

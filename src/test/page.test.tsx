@@ -23,7 +23,7 @@ describe("Page slot", () => {
     const { container } = renderWithViewer(<RxPdfViewer.Page />);
 
     await waitFor(() => expect(container.querySelector("canvas")).toBeInTheDocument());
-    expect(container.querySelector(".textLayer")).toBeInTheDocument();
+    expect(container.querySelector(".rx-pdf-text-layer")).toBeInTheDocument();
   });
 
   it("paints the first page at scale 1", async () => {
@@ -47,9 +47,8 @@ describe("Page slot", () => {
     );
     await waitForLoad();
 
-    const canvas = container.querySelector("canvas") as HTMLCanvasElement;
-    await waitFor(() => expect(canvas.width).toBe(600));
-    expect(canvas.height).toBe(800);
+    await waitFor(() => expect(container.querySelector("canvas")?.width).toBe(600));
+    expect(container.querySelector("canvas")?.height).toBe(800);
   });
 
   it("repaints when the page changes", async () => {
@@ -81,7 +80,7 @@ describe("Page slot", () => {
 
     await userEvent.click(screen.getByTitle("Zoom in"));
 
-    await waitFor(() => expect(mockState.renderCalls).toContainEqual({ pageNumber: 1, scale: 1.5 }));
+    await waitFor(() => expect(mockState.renderCalls).toContainEqual({ pageNumber: 1, scale: 1.1 }));
   });
 
   it("sets the scale factor the pdf.js text layer needs", async () => {
@@ -94,7 +93,7 @@ describe("Page slot", () => {
     );
     await waitForLoad();
 
-    const textLayer = container.querySelector(".textLayer") as HTMLElement;
+    const textLayer = container.querySelector(".rx-pdf-text-layer") as HTMLElement;
     await waitFor(() => expect(textLayer.style.getPropertyValue("--scale-factor")).toBe("2"));
   });
 
@@ -124,13 +123,60 @@ describe("Page slot", () => {
       </>
     );
     await waitForLoad();
-
-    const textLayer = container.querySelector(".textLayer") as HTMLElement;
-    textLayer.appendChild(document.createTextNode("text from page 1"));
+    container.querySelector(".rx-pdf-text-layer")?.append("text from page 1");
 
     await userEvent.click(screen.getByTitle("Next page"));
 
-    await waitFor(() => expect(textLayer.textContent).not.toContain("text from page 1"));
+    expect(container.querySelector(".rx-pdf-text-layer")?.textContent).toBe("");
+  });
+
+  it("keeps the old picture until the new zoom is drawn", async () => {
+    const { container } = renderWithViewer(
+      <>
+        <Ready />
+        <RxPdfViewer.Page />
+        <RxPdfViewer.ZoomInButton />
+      </>
+    );
+    await waitForLoad();
+    await waitFor(() => expect(container.querySelector('[data-state="ready"]')).toBeInTheDocument());
+    const old = container.querySelector("canvas");
+
+    let finish = () => {};
+    mockState.renderPromise = new Promise((resolve) => (finish = resolve));
+    await userEvent.click(screen.getByTitle("Zoom in"));
+    await waitFor(() => expect(mockState.renderCalls).toHaveLength(2));
+    expect(container.querySelector("canvas")).toBe(old);
+
+    finish();
+    await waitFor(() => expect(container.querySelector("canvas")?.width).toBe(660));
+    expect(container.querySelectorAll("canvas")).toHaveLength(1);
+  });
+
+  it("does not rebuild the text when zoomed, so a selection survives", async () => {
+    renderWithViewer(
+      <>
+        <Ready />
+        <RxPdfViewer.Page />
+        <RxPdfViewer.ZoomInButton />
+      </>
+    );
+    await waitForLoad();
+    await waitFor(() => expect(mockState.textLayers).toBe(1));
+
+    await userEvent.click(screen.getByTitle("Zoom in"));
+    await waitFor(() => expect(mockState.renderCalls).toHaveLength(2));
+
+    expect(mockState.textLayers).toBe(1);
+  });
+
+  it("draws more pixels on a denser screen, at the same size on the page", async () => {
+    vi.stubGlobal("devicePixelRatio", 2);
+    const { container } = renderWithViewer(<RxPdfViewer.Page />);
+
+    await waitFor(() => expect(container.querySelector("canvas")?.width).toBe(1200));
+    expect(container.querySelector<HTMLElement>(".rx-pdf-page")?.style.width).toBe("600px");
+    vi.unstubAllGlobals();
   });
 });
 

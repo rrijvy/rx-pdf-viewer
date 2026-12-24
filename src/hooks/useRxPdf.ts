@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { RxPdfContext } from "../context/rxPdfContext";
-import { RxPdfContextValue } from "../types";
+import type { RxPdfContextValue } from "../types";
 
 const useRxPdf = (): RxPdfContextValue => {
   const context = useContext(RxPdfContext);

@@ -1,136 +1,127 @@
+/* Dark unless told otherwise. Override these on any element around the viewer to change its colours. */
 :root {
-  --base-margin: 7px;
-  --base-padding: 7px;
-  --white: #ffffff;
-  --gray-200: #d4d5d8;
-  --gray-500: #8b8e92;
+  --rx-pdf-surface: #323639;
+  --rx-pdf-background: #525659;
+  --rx-pdf-text: #ffffff;
+  --rx-pdf-field: rgba(0, 0, 0, 0.35);
+  --rx-pdf-hover: rgba(255, 255, 255, 0.12);
+  --rx-pdf-accent: #8ab4f8;
+  --rx-pdf-color-scheme: dark;
 }
 
-/* These surfaces are dark whatever the host page's theme is. */
-.toolbar,
-.pdf-list-wrapper,
-.pdf-scroll-wrapper {
-  color: var(--white);
-  color-scheme: dark;
+/* Put one of these classes on an element around the viewer: always light, or following the system. */
+.rx-pdf-light {
+  --rx-pdf-surface: #f8f9fa;
+  --rx-pdf-background: #dadce0;
+  --rx-pdf-text: #202124;
+  --rx-pdf-field: rgba(0, 0, 0, 0.08);
+  --rx-pdf-hover: rgba(0, 0, 0, 0.1);
+  --rx-pdf-accent: #1a73e8;
+  --rx-pdf-color-scheme: light;
 }
 
-.pdf-list-wrapper,
-.pdf-scroll-wrapper {
-  scrollbar-width: thin;
+@media (prefers-color-scheme: light) {
+  .rx-pdf-auto {
+    --rx-pdf-surface: #f8f9fa;
+    --rx-pdf-background: #dadce0;
+    --rx-pdf-text: #202124;
+    --rx-pdf-field: rgba(0, 0, 0, 0.08);
+    --rx-pdf-hover: rgba(0, 0, 0, 0.1);
+    --rx-pdf-accent: #1a73e8;
+    --rx-pdf-color-scheme: light;
+  }
 }
 
-.pdf-list-wrapper::-webkit-scrollbar,
-.pdf-scroll-wrapper::-webkit-scrollbar {
-  width: 5px;
-  height: 2px;
-}
-
-.pdf-list-wrapper::-webkit-scrollbar-track,
-.pdf-scroll-wrapper::-webkit-scrollbar-track {
-  background-color: var(--gray-200);
-  border-radius: 10px;
-}
-
-.pdf-list-wrapper::-webkit-scrollbar-thumb,
-.pdf-scroll-wrapper::-webkit-scrollbar-thumb {
-  border-radius: 10px;
-  background-color: var(--gray-500);
-}
-
-.ml {
-  margin-left: var(--base-margin);
-}
-
-.mr {
-  margin-right: var(--base-margin);
-}
-
-.mx {
-  margin: 0px var(--base-margin);
-}
-
-.px {
-  padding: 0px var(--base-padding);
-}
-
-.flex {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  height: 50px;
-  background-color: #323639;
-}
-
-.btn-icon {
-  background-color: #ffffff;
-  border: 1px solid #222222;
-  border-radius: 1px;
+/* The scrollbars follow the viewer's theme, not the host page's. */
+.rx-pdf-toolbar,
+.rx-pdf-thumbnails,
+.rx-pdf-search-bar,
+.rx-pdf-outline,
+.rx-pdf-password-form,
+.rx-pdf-properties,
+.rx-pdf-pages {
   box-sizing: border-box;
-  color: #222222;
-  cursor: pointer;
-  display: inline-block;
+  color: var(--rx-pdf-text);
+  color-scheme: var(--rx-pdf-color-scheme);
+}
+
+.rx-pdf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 24px;
+  min-height: 50px;
+  padding: 4px 12px;
+  background-color: var(--rx-pdf-surface);
+}
+
+.rx-pdf-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rx-pdf-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 32px;
   margin: 0;
-  outline: none;
-  position: relative;
-  text-align: center;
-  text-decoration: none;
-  touch-action: manipulation;
-  transition: box-shadow 0.2s, -ms-transform 0.1s, -webkit-transform 0.1s, transform 0.1s;
-  -webkit-user-select: none;
-  user-select: none;
-  min-height: 22px;
-  max-height: 30px;
-  width: auto;
-  padding: 7px 10px;
-}
-
-.btn-icon:focus-visible {
-  box-shadow: #222222 0 0 0 2px, rgba(255, 255, 255, 0.8) 0 0 0 4px;
-  transition: box-shadow 0.2s;
-}
-
-.btn-icon:active {
-  background-color: #f7f7f7;
-  border-color: #000000;
-  transform: scale(0.96);
-}
-
-.btn-icon:disabled {
-  border-color: #dddddd;
-  color: #dddddd;
-  cursor: not-allowed;
-  opacity: 1;
-}
-
-.btn-icon > svg {
-  fill: #000000;
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-
-.rx-pdf-page-input {
-  font-family: inherit;
-  width: 30px;
-  text-align: center;
+  padding: 0 8px;
   border: 0;
-  outline: 0;
-  color: var(--white);
+  border-radius: 16px;
   background: transparent;
-  transition: border-color 0.2s;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.rx-pdf-page-input:focus-visible {
-  border-bottom: 1px solid var(--white);
+.rx-pdf-button:hover:not(:disabled) {
+  background-color: var(--rx-pdf-hover);
+}
+
+.rx-pdf-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The search options that are on. */
+.rx-pdf-button[aria-pressed="true"] {
+  background-color: var(--rx-pdf-hover);
+  box-shadow: inset 0 0 0 1px var(--rx-pdf-accent);
+}
+
+.rx-pdf-button:focus-visible,
+.rx-pdf-page-input:focus-visible,
+.rx-pdf-zoom-input:focus-visible,
+.rx-pdf-search-input:focus-visible,
+.rx-pdf-password-input:focus-visible,
+.rx-pdf-outline-toggle:focus-visible,
+.rx-pdf-outline-link:focus-visible,
+.rx-pdf-thumbnail:focus-visible {
+  outline: 2px solid var(--rx-pdf-accent);
+  outline-offset: 1px;
+}
+
+.rx-pdf-page-input,
+.rx-pdf-zoom-input {
+  box-sizing: border-box;
+  width: 40px;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  background: var(--rx-pdf-field);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  appearance: textfield;
+}
+
+.rx-pdf-zoom-input {
+  width: 52px;
 }
 
 .rx-pdf-page-input::-webkit-outer-spin-button,
@@ -139,41 +130,300 @@
   margin: 0;
 }
 
-.rx-pdf-page-input[type="number"] {
-  -moz-appearance: textfield;
-}
-
-.pdf-list-wrapper {
-  width: 300px;
-  overflow: auto;
-  padding: 7px 0px;
-  background-color: #323639;
+.rx-pdf-zoom-level {
+  min-width: 48px;
   text-align: center;
 }
 
-.pdf-list-item {
-  border: 4px solid transparent;
+.rx-pdf-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  background-color: var(--rx-pdf-surface);
 }
 
-.pdf-list-item:hover {
+.rx-pdf-search-input {
+  box-sizing: border-box;
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--rx-pdf-field);
+  color: inherit;
+  font: inherit;
+}
+
+.rx-pdf-match-count {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.rx-pdf-whole-word {
+  border-bottom: 1px solid;
+  line-height: 1;
+}
+
+.rx-pdf-highlight-sample {
+  padding: 0 2px;
+  background-color: var(--rx-pdf-match, #ffe168);
+  color: #202124;
+  line-height: 1.2;
+}
+
+.rx-pdf-thumbnails {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 200px;
+  height: 100%;
+  max-height: 100vh;
+  padding: 16px 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  background-color: var(--rx-pdf-surface);
+}
+
+.rx-pdf-thumbnail {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
   cursor: pointer;
-  border: 4px solid #1b3f72;
 }
 
-.pdf-list-item-active {
-  border: 4px solid #1b3f72;
+.rx-pdf-thumbnail-picture {
+  display: block;
+  background-color: #ffffff;
+  outline: 0 solid var(--rx-pdf-accent);
 }
 
-.pdf-list-item-page-number {
-  padding-bottom: var(--base-padding);
-  color: var(--white);
+.rx-pdf-thumbnail:hover .rx-pdf-thumbnail-picture {
+  outline-width: 3px;
+  outline-color: var(--rx-pdf-hover);
+}
+
+.rx-pdf-thumbnail[aria-current] .rx-pdf-thumbnail-picture {
+  outline-width: 6px;
+  outline-color: var(--rx-pdf-accent);
+}
+
+.rx-pdf-print-progress {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rx-pdf-outline {
+  width: 260px;
+  height: 100%;
+  max-height: 100vh;
+  padding: 12px 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  background-color: var(--rx-pdf-surface);
+  font-size: 13px;
+}
+
+.rx-pdf-outline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rx-pdf-outline ul ul {
+  padding-left: 16px;
+}
+
+.rx-pdf-outline-item {
+  display: flex;
+  align-items: flex-start;
+}
+
+.rx-pdf-outline-toggle,
+.rx-pdf-outline-link {
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.rx-pdf-outline-toggle {
+  flex-shrink: 0;
+  width: 24px;
+  height: 30px;
+  padding: 0 3px;
+}
+
+.rx-pdf-outline-link {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-decoration: none;
+}
+
+.rx-pdf-outline-item > .rx-pdf-outline-link:first-child {
+  margin-left: 24px;
+}
+
+.rx-pdf-outline-toggle:hover,
+.rx-pdf-outline-link:hover {
+  background-color: var(--rx-pdf-hover);
+}
+
+.rx-pdf-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 320px;
+  max-width: 100%;
+  padding: 20px;
+  background-color: var(--rx-pdf-surface);
+}
+
+.rx-pdf-password-form p {
+  margin: 0;
+}
+
+.rx-pdf-password-form button {
+  align-self: flex-end;
+  padding: 0 16px;
+  background-color: var(--rx-pdf-hover);
+}
+
+.rx-pdf-password-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  margin-top: 8px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--rx-pdf-field);
+  color: inherit;
+  font: inherit;
+}
+
+.rx-pdf-properties {
+  margin: 0;
+  padding: 16px;
+  background-color: var(--rx-pdf-surface);
+}
+
+.rx-pdf-properties > div {
+  display: flex;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.rx-pdf-properties dt {
+  flex: 0 0 110px;
+  opacity: 0.75;
+}
+
+.rx-pdf-properties dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rx-pdf-frame:fullscreen {
+  background-color: var(--rx-pdf-background);
+}
+
+/* The height comes from the element around it. The limit keeps a long document from being drawn all
+   at once when that element has no height of its own. */
+.rx-pdf-pages {
+  width: 100%;
+  height: 100%;
+  max-height: 100vh;
+  background-color: var(--rx-pdf-background);
+}
+
+.rx-pdf-pages:focus-visible {
+  outline: 2px solid var(--rx-pdf-accent);
+  outline-offset: -2px;
+}
+
+.rx-pdf-page {
+  background-color: #ffffff;
+}
+
+.rx-pdf-page-picture,
+.rx-pdf-page-picture canvas,
+.rx-pdf-thumbnail-picture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Between the picture and the text, so that the text can still be selected. */
+.rx-pdf-matches {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.rx-pdf-match {
+  position: absolute;
+  background-color: var(--rx-pdf-match, #ffe168);
+}
+
+.rx-pdf-match-current {
+  background-color: var(--rx-pdf-match-current, #ff9632);
+}
+
+/* Over the text. Only the links themselves take the pointer, so the rest can still be selected. */
+.rx-pdf-links {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.rx-pdf-link {
+  position: absolute;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.rx-pdf-link:hover {
+  background-color: rgba(255, 255, 0, 0.2);
+}
+
+.rx-pdf-link:focus-visible {
+  outline: 2px solid #1a73e8;
 }
 
 /* The parts of pdfjs-dist@6.5.438's web/pdf_viewer.css that its TextLayer needs,
-   without CSS nesting. Importing that file instead would switch the whole host
+   without CSS nesting and under our own class name. Importing that file instead would switch the whole host
    page to dark mode, through its `:root { color-scheme: light dark }`.
    Compare with upstream when upgrading pdfjs-dist. */
-.textLayer {
+.rx-pdf-text-layer {
+  --user-unit: 1;
+  --scale-factor: 1;
+  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
   --min-font-size: 1;
   --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
   --min-font-size-inv: calc(1 / var(--min-font-size));
@@ -195,7 +445,19 @@
   z-index: 0;
 }
 
-.textLayer :is(span, br) {
+.rx-pdf-text-layer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.rx-pdf-text-layer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.rx-pdf-text-layer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.rx-pdf-text-layer :is(span, br) {
   color: transparent;
   position: absolute;
   white-space: pre;
@@ -206,8 +468,8 @@
   user-select: text;
 }
 
-.textLayer > :not(.markedContent),
-.textLayer .markedContent span:not(.markedContent) {
+.rx-pdf-text-layer > :not(.markedContent),
+.rx-pdf-text-layer .markedContent span:not(.markedContent) {
   --font-height: 0;
   --scale-x: 1;
   --rotate: 0deg;
@@ -216,73 +478,39 @@
   transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
 
-.textLayer .markedContent {
+/* Lies below the page until text is being selected, then covers the gaps between the lines. */
+.rx-pdf-text-layer .rx-pdf-text-end {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
+.rx-pdf-text-layer.rx-pdf-selecting .rx-pdf-text-end {
+  top: 0;
+}
+
+.rx-pdf-text-layer .markedContent {
   display: contents;
 }
 
-.textLayer span[role="img"] {
+.rx-pdf-text-layer span[role="img"] {
   -webkit-user-select: none;
   -moz-user-select: none;
   user-select: none;
   cursor: default;
 }
 
-.textLayer ::selection {
+.rx-pdf-text-layer ::selection {
   background: rgba(0, 0, 255, 0.25);
   background: color-mix(in srgb, AccentColor, transparent 50%);
   color: transparent;
 }
 
-.textLayer br::selection {
+.rx-pdf-text-layer br::selection {
   background: transparent;
-}
-
-.rx-pdf-page {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-.rx-pdf-page > .textLayer {
-  top: 0;
-  left: 0;
-}
-
-.pdf-scroll-wrapper {
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  background-color: #616467;
-  text-align: center;
-}
-
-.pdf-scroll-page {
-  display: inline-block;
-  width: 100%;
-  padding: var(--base-padding) 0px;
-}
-
-.pdf-scroll-page-canvas {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-.pdf-scroll-page-canvas > .textLayer {
-  top: 0;
-  left: 0;
-}
-
-.pdf-scroll-page-number {
-  color: var(--white);
-  padding-top: var(--base-padding);
-  font-size: 12px;
-}
-
-.textLayer {
-  --scale-factor: 1;
-  --user-unit: 1;
-  --total-scale-factor: calc(var(--scale-factor) * var(--user-unit));
-  --scale-round-x: 1px;
-  --scale-round-y: 1px;
 }

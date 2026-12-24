@@ -6,6 +6,7 @@ describe("public API", () => {
 
   const slots = [
     "Page",
+    "Pages",
     "Thumbnails",
     "Toolbar",
     "PageControls",
@@ -17,11 +18,29 @@ describe("public API", () => {
     "ZoomInButton",
     "ZoomOutButton",
     "ZoomLevel",
+    "FitButton",
+    "ZoomInput",
+    "RotateButton",
+    "FullScreenButton",
+    "Frame",
+    "SearchBar",
+    "SearchButton",
+    "SearchInput",
+    "MatchCount",
+    "PreviousMatchButton",
+    "NextMatchButton",
+    "MatchCaseButton",
+    "WholeWordButton",
+    "HighlightAllButton",
+    "CloseSearchButton",
+    "DownloadButton",
+    "PrintButton",
+    "PasswordForm",
+    "Outline",
+    "DocumentProperties",
   ];
 
-  const viewers = ["PdfViewerScroll"];
-
-  it.each([...slotApi, ...slots, ...viewers])("exports %s", (name) => {
+  it.each([...slotApi, ...slots])("exports %s", (name) => {
     expect(library).toHaveProperty(name);
     expect(library[name as keyof typeof library]).toBeDefined();
   });
@@ -30,17 +49,12 @@ describe("public API", () => {
     expect(library.RxPdfViewer).toHaveProperty(name);
   });
 
-  it("exports the ControlHelper engine", () => {
-    expect(library).toHaveProperty("ControlHelper");
-    expect(typeof library.ControlHelper).toBe("function");
-  });
-
   it("does not leak a default export", () => {
     expect(library).not.toHaveProperty("default");
   });
 
-  it.each(["PdfViewer", "PdfControl", "PdfPageViewer", "useRxPdfViewer"])(
-    "no longer exports the 1.x name %s",
+  it.each(["PdfViewer", "PdfControl", "PdfPageViewer", "useRxPdfViewer", "PdfViewerScroll", "ControlHelper"])(
+    "no longer exports %s",
     (name) => {
       expect(library).not.toHaveProperty(name);
     }

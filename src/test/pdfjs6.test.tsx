@@ -71,8 +71,9 @@ describe("pdf.js 6 call shapes", () => {
     );
     await waitForLoad();
 
-    const textLayer = container.querySelector(".textLayer") as HTMLElement;
-    await waitFor(() => expect(textLayer.style.width).toBe("900px"));
+    const textLayer = container.querySelector(".rx-pdf-text-layer") as HTMLElement;
+    await waitFor(() => expect(textLayer.style.width).toBe("600px"));
+    expect(textLayer.style.getPropertyValue("--scale-factor")).toBe("1.5");
   });
 
   it("destroys the loading task, not the document, on unmount", async () => {

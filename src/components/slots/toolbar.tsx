@@ -1,5 +1,5 @@
-import { FC, ReactNode } from "react";
-import { SlotProps } from "../../types";
+import type { FC, ReactNode } from "react";
+import type { SlotProps } from "../../types";
 import { PageControls } from "./navigation";
 import { ZoomControls } from "./zoom";
 import SlotHost from "./slot";
@@ -13,7 +13,7 @@ const Toolbar: FC<ToolbarSlotProps> = (props: ToolbarSlotProps) => {
 
   return (
     <SlotHost container={container}>
-      <div className={className ?? "toolbar"} style={style}>
+      <div className={className ?? "rx-pdf-toolbar"} style={style}>
         {children ?? (
           <>
             <PageControls />

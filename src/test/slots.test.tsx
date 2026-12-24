@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("../pdf", async () => {
@@ -9,7 +9,7 @@ vi.mock("../pdf", async () => {
 
 import RxPdfViewer from "../components/rxPdfViewer";
 import useRxPdf from "../hooks/useRxPdf";
-import { resetPdfMock } from "./pdfMock";
+import { mockState, resetPdfMock } from "./pdfMock";
 import { renderWithViewer } from "./renderWithViewer";
 
 const CurrentPage = () => <span data-testid="page">{useRxPdf().currentPage}</span>;
@@ -208,7 +208,7 @@ describe("zoom controls", () => {
 
     await userEvent.click(screen.getByTitle("Zoom in"));
 
-    expect(screen.getByTestId("scale")).toHaveTextContent("1.5");
+    expect(screen.getByTestId("scale")).toHaveTextContent("1.1");
   });
 
   it("zooms out a step", async () => {
@@ -223,7 +223,7 @@ describe("zoom controls", () => {
 
     await userEvent.click(screen.getByTitle("Zoom out"));
 
-    expect(screen.getByTestId("scale")).toHaveTextContent("0.5");
+    expect(screen.getByTestId("scale")).toHaveTextContent("0.9");
   });
 
   it("shows the zoom as a percentage", async () => {
@@ -245,11 +245,114 @@ describe("zoom controls", () => {
         <Ready />
         <RxPdfViewer.ZoomOutButton />
       </>,
-      { initialScale: 0.5 }
+      { initialScale: 0.25 }
     );
     await waitForLoad();
 
     expect(screen.getByTitle("Zoom out")).toBeDisabled();
+  });
+});
+
+describe("zoom limits and fast input", () => {
+  beforeEach(() => resetPdfMock(5));
+
+  const start = async (props: Record<string, unknown> = {}) => {
+    let viewer = {} as ReturnType<typeof useRxPdf>;
+    const Probe = () => {
+      viewer = useRxPdf();
+      return null;
+    };
+    renderWithViewer(
+      <>
+        <Ready />
+        <Probe />
+        <RxPdfViewer.Page />
+      </>,
+      props
+    );
+    await waitForLoad();
+    return () => viewer;
+  };
+
+  it("counts every one of several quick steps, even while a page is drawing", async () => {
+    mockState.renderPromise = new Promise(() => {});
+    const viewer = await start();
+
+    act(() => {
+      for (let step = 0; step < 5; step++) viewer().zoomIn();
+      for (let step = 0; step < 3; step++) viewer().nextPage();
+    });
+
+    expect(viewer().scale).toBe(2);
+    expect(viewer().currentPage).toBe(4);
+  });
+
+  it("stops at both ends", async () => {
+    const viewer = await start();
+
+    act(() => {
+      for (let step = 0; step < 20; step++) viewer().zoomIn();
+    });
+    expect(viewer().scale).toBe(5);
+    expect(viewer().canZoomIn).toBe(false);
+
+    act(() => {
+      for (let step = 0; step < 20; step++) viewer().zoomOut();
+    });
+    expect(viewer().scale).toBe(0.25);
+    expect(viewer().canZoomOut).toBe(false);
+  });
+
+  it("ignores values it cannot use", async () => {
+    const viewer = await start();
+
+    act(() => {
+      viewer().setScale(0.1);
+      viewer().setScale(99);
+      viewer().setScale(NaN);
+      viewer().goToPage(0);
+      viewer().goToPage(6);
+      viewer().goToPage(2.5);
+    });
+
+    expect(viewer().scale).toBe(1);
+    expect(viewer().currentPage).toBe(1);
+  });
+
+  it.each([
+    [1.13, 1.25, 1.1],
+    [0.26, 0.33, 0.25],
+    [4.7, 5, 4],
+  ])("steps from an odd zoom of %s to the next step up (%s) or down (%s)", async (from, up, down) => {
+    const viewer = await start();
+
+    act(() => viewer().setScale(from));
+    act(() => viewer().zoomIn());
+    expect(viewer().scale).toBe(up);
+
+    act(() => viewer().setScale(from));
+    act(() => viewer().zoomOut());
+    expect(viewer().scale).toBe(down);
+  });
+
+  it("sets and resets an exact zoom", async () => {
+    const viewer = await start();
+
+    act(() => viewer().setScale(2.25));
+    expect(viewer().scale).toBe(2.25);
+    act(() => viewer().resetScale());
+    expect(viewer().scale).toBe(1);
+  });
+
+  it.each([
+    [90, 90],
+    [-90, 270],
+    [450, 90],
+    [360, 0],
+  ])("turns a rotation of %i into %i", async (degrees, expected) => {
+    const viewer = await start();
+    act(() => viewer().setRotation(degrees));
+    expect(viewer().rotation).toBe(expected);
   });
 });
 
@@ -291,6 +394,8 @@ describe("Toolbar", () => {
 describe("Thumbnails", () => {
   beforeEach(() => resetPdfMock(4));
 
+  const thumbnail = (pageNumber: number) => screen.findByRole("button", { name: `Go to page ${pageNumber}` });
+
   it("renders one preview per page", async () => {
     const { container } = renderWithViewer(<RxPdfViewer.Thumbnails />);
 
@@ -300,38 +405,57 @@ describe("Thumbnails", () => {
   it("numbers each page", async () => {
     renderWithViewer(<RxPdfViewer.Thumbnails />);
 
-    await waitFor(() => expect(screen.getByText("4")).toBeInTheDocument());
-    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(await thumbnail(4)).toHaveTextContent("4");
   });
 
   it("hides the numbers when asked", async () => {
-    const { container } = renderWithViewer(<RxPdfViewer.Thumbnails hidePageNumbers />);
+    renderWithViewer(<RxPdfViewer.Thumbnails hidePageNumbers />);
 
-    await waitFor(() => expect(container.querySelectorAll("canvas")).toHaveLength(4));
-    expect(screen.queryByText("3")).not.toBeInTheDocument();
+    expect(await thumbnail(3)).toHaveTextContent("");
   });
 
-  it("jumps to the clicked page", async () => {
-    const { container } = renderWithViewer(
+  it("jumps to the clicked page, with the mouse or the keyboard", async () => {
+    renderWithViewer(
       <>
         <CurrentPage />
         <RxPdfViewer.Thumbnails />
       </>
     );
-    await waitFor(() => expect(container.querySelectorAll("canvas")).toHaveLength(4));
 
-    const thirdPage = container.querySelectorAll("canvas")[2];
-    await userEvent.click(thirdPage);
-
+    await userEvent.click(await thumbnail(3));
     expect(screen.getByTestId("page")).toHaveTextContent("3");
+
+    (await thumbnail(2)).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByTestId("page")).toHaveTextContent("2");
   });
 
   it("marks the current page", async () => {
-    const { container } = renderWithViewer(<RxPdfViewer.Thumbnails />, { initialPage: 2 });
+    renderWithViewer(<RxPdfViewer.Thumbnails />, { initialPage: 2 });
 
-    await waitFor(() => expect(container.querySelectorAll("canvas")).toHaveLength(4));
-    const canvases = container.querySelectorAll("canvas");
-    expect(canvases[1]).toHaveClass("pdf-list-item-active");
-    expect(canvases[0]).not.toHaveClass("pdf-list-item-active");
+    expect(await thumbnail(2)).toHaveAttribute("aria-current", "page");
+    expect(await thumbnail(1)).not.toHaveAttribute("aria-current");
+  });
+
+  it("draws only the previews that are on screen", async () => {
+    const observed: { element: Element; show: () => void }[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(private callback: (entries: { isIntersecting: boolean }[]) => void) {}
+        observe(element: Element) {
+          observed.push({ element, show: () => this.callback([{ isIntersecting: true }]) });
+        }
+        disconnect() {}
+      }
+    );
+
+    const { container } = renderWithViewer(<RxPdfViewer.Thumbnails />);
+    await thumbnail(4);
+    expect(container.querySelectorAll("canvas")).toHaveLength(0);
+
+    act(() => observed[1].show());
+    await waitFor(() => expect(container.querySelectorAll("canvas")).toHaveLength(1));
+    vi.unstubAllGlobals();
   });
 });

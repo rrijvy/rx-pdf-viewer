@@ -2,7 +2,7 @@
 
 A lightweight PDF viewer for React, built on [pdf.js](https://mozilla.github.io/pdf.js/).
 It renders pages to a canvas and lays a real text layer on top, so text stays
-selectable and searchable by the browser.
+selectable. Search covers the whole document.
 
 Its main idea is that **your app owns the layout**. The library manages the
 document, the page state and the controls — but you decide where every control
@@ -28,12 +28,17 @@ npm install rx-pdf-viewer
   - [`useRxPdf`](#userxpdf)
 - [Framework setup](#framework-setup)
 - [Recipes](#recipes)
-- [Continuous scrolling](#continuous-scrolling)
+- [Scroll view and paged view](#scroll-view-and-paged-view)
+- [Search](#search)
+- [Links, outline and document properties](#links-outline-and-document-properties)
+- [Download and print](#download-and-print)
+- [Password-protected files](#password-protected-files)
+- [Keyboard shortcuts and full screen](#keyboard-shortcuts-and-full-screen)
 - [TypeScript](#typescript)
 - [Troubleshooting](#troubleshooting)
 - [Testing your own app](#testing-your-own-app)
 - [Developing this library](#developing-this-library)
-  - [The browser demo](#the-browser-demo)
+  - [The playground](#the-playground)
 
 ---
 
@@ -77,7 +82,7 @@ If you load the worker from a Content Delivery Network (CDN), update both the
 version and the extension.
 
 **2. `PdfViewer` and friends are gone.** `PdfViewer`, `PdfControl`,
-`PdfPageViewer` and `useRxPdfViewer` have been removed in favour of
+`PdfPageViewer`, `useRxPdfViewer` and `ControlHelper` have been removed in favour of
 `RxPdfViewer`, which does everything they did and lets you place the pieces
 yourself. The old fixed layout is four lines:
 
@@ -86,22 +91,26 @@ yourself. The old fixed layout is four lines:
   <RxPdfViewer.Toolbar />
   <div style={{ display: "flex", height: "calc(100vh - 50px)" }}>
     <RxPdfViewer.Thumbnails />
-    <div style={{ flex: 1, overflow: "auto", textAlign: "center" }}>
-      <RxPdfViewer.Page />
-    </div>
+    <RxPdfViewer.Pages mode="paged" />
   </div>
 </RxPdfViewer>
 ```
 
+`PdfViewerScroll` is gone too. Use `<RxPdfViewer.Pages mode="scroll" />`, which works
+with the toolbar and thumbnails.
+
 `documentSrc` still takes a string, a `URL` or an `ArrayBuffer`, exactly as
 before.
 
-Two smaller notes:
+Some smaller notes:
 
 - **The package is ES modules only**, with no CommonJS build. The previous
   `.cjs` file was never referenced by the package, so nothing used it.
-- **The page-number box has its own class** now, `rx-pdf-page-input`. 1.x
-  styled every `<input>` on the page, which leaked into host apps.
+- **Every class name and CSS variable starts with `rx-pdf-`** now. Names such as
+  `.toolbar` and `.flex` could clash with yours. If you restyled the old names,
+  rename them.
+- **pdf.js's own `pdf_viewer.css` is no longer included.** If your app uses other
+  pdf.js viewer parts, import that file yourself.
 
 ---
 
@@ -117,9 +126,7 @@ export default function Reader() {
       <RxPdfViewer.Toolbar />
       <div style={{ display: "flex", height: "90vh" }}>
         <RxPdfViewer.Thumbnails />
-        <div style={{ flex: 1, overflow: "auto", textAlign: "center" }}>
-          <RxPdfViewer.Page />
-        </div>
+        <RxPdfViewer.Pages mode="scroll" />
       </div>
     </RxPdfViewer>
   );
@@ -214,13 +221,26 @@ place.
 
 It holds the library's own look — the toolbar, the buttons, the thumbnail strip —
 and the rules that position the selectable text over the page. You do not need
-pdf.js's own `pdf_viewer.css`, unless your app uses other pdf.js features such
-as annotations.
+pdf.js's own `pdf_viewer.css`, unless your app uses pdf.js's own viewer parts.
 
 If text selection highlights the wrong place, this import is almost always what
-is missing. To restyle the library's defaults, pass your own
-`className` to each slot — see [Slot reference](#slot-reference) — and they
-step aside.
+is missing. To restyle the library's defaults, pass your own `className` to each
+slot — see [Slot reference](#slot-reference) — and they step aside. To change only
+the colours, set these on any element around the viewer:
+
+| Variable | Colours |
+| --- | --- |
+| `--rx-pdf-surface` | Toolbar and thumbnail strip |
+| `--rx-pdf-background` | Area behind the pages |
+| `--rx-pdf-text` | Toolbar and thumbnail text |
+| `--rx-pdf-field` | Page number and zoom boxes |
+| `--rx-pdf-hover` | Buttons and thumbnails under the pointer |
+| `--rx-pdf-accent` | Current thumbnail and keyboard focus |
+| `--rx-pdf-color-scheme` | Scrollbars: `dark` or `light` |
+
+The viewer is dark by default. Put `rx-pdf-light` on an element around it for the
+light theme, or `rx-pdf-auto` to follow the reader's system. Slots that you move
+elsewhere with `container` need the class around them too.
 
 ---
 
@@ -243,7 +263,7 @@ you never thread props through your layout.
   </MySidebar>
 
   <MyMainArea>
-    <RxPdfViewer.Page />
+    <RxPdfViewer.Pages />
   </MyMainArea>
 </RxPdfViewer>
 ```
@@ -263,15 +283,47 @@ import { RxPdfViewer, Page, Toolbar, Thumbnails } from "rx-pdf-viewer";
 | --- | --- | --- | --- |
 | `workerSrc` | `string` | — | **Required.** URL of `pdf.worker.min.mjs`. |
 | `documentSrc` | `string \| URL \| ArrayBuffer` | — | **Required.** The PDF. An `ArrayBuffer` lets you show a file the user picked, with no server round trip. |
-| `initialPage` | `number` | `1` | Page shown first. |
-| `initialScale` | `number` | `1` | Zoom shown first. `1` is 100%. |
-| `onDocumentLoad` | `(pdf: PDFDocumentProxy) => void` | — | Called once the document is ready. Gives you the raw pdf.js object for metadata, outlines, and anything this library does not wrap. |
-| `onError` | `(error: Error) => void` | — | Called if loading fails. |
+| `documentOptions` | `DocumentOptions` | — | Extra [pdf.js loading options](#extra-pdfjs-files-and-request-options), such as `cMapUrl` or `httpHeaders`. Read when a document loads; changing it alone does not reload. |
+| `initialPage` | `number` | `1` | Page shown first, for every document loaded. Out-of-range values move to the nearest page. |
+| `initialScale` | `number \| "width" \| "page"` | `1` | Zoom shown first. `1` is 100%. Kept within `0.25` to `5`. `"width"` and `"page"` start fitted, see [Fitting the page](#fitting-the-page). |
+| `onDocumentLoad` | `(pdf: PDFDocumentProxy) => void` | — | Called once the document is ready. Gives you the raw pdf.js object for anything this library does not wrap. |
+| `fileName` | `string` | — | The name to [save the file](#download-and-print) under. By default the one from the server or the address. |
+| `onError` | `(error: Error, during: "load" \| "download" \| "print") => void` | — | Called if loading, saving or printing fails. |
+| `onPageError` | `(error: Error, page: number) => void` | — | Called if a single page cannot be drawn. The other pages keep working. |
 | `children` | `ReactNode` | — | Your layout. |
 
-Changing `documentSrc` loads the new document and releases the old one. The
+Changing `documentSrc` loads the new document, starting at `initialPage` with the
+zoom unchanged, and releases the old one. Two `URL` objects with the same address
+count as the same document. An `ArrayBuffer` is copied, so yours stays usable. The
 previous document is also released when the provider unmounts, so the worker
 does not leak.
+
+### Extra pdf.js files and request options
+
+Some PDFs need files that pdf.js keeps outside its main script. Without them,
+some Chinese, Japanese and Korean text and some scanned images are not drawn.
+Copy the folders into your public folder:
+
+```bash
+cp -r node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm} public/
+```
+
+Then point to them. Each address must end with a slash:
+
+```tsx
+<RxPdfViewer
+  workerSrc="/pdf.worker.min.mjs"
+  documentSrc="/report.pdf"
+  documentOptions={{
+    cMapUrl: "/cmaps/",
+    standardFontDataUrl: "/standard_fonts/",
+    wasmUrl: "/wasm/",
+  }}
+>
+```
+
+The same prop takes request options, such as `httpHeaders` and `withCredentials`,
+for files behind a login.
 
 ### Slot reference
 
@@ -283,8 +335,13 @@ Every slot accepts `className`, `style`, and `container`
 
 | Slot | Renders | Extra props |
 | --- | --- | --- |
-| `RxPdfViewer.Page` | The page canvas and its text layer | `pageNumber?: number` — pin it to one page instead of following the current one. Useful for a side-by-side or print preview. |
+| `RxPdfViewer.Pages` | The document, in its own scroll area. See [scroll view and paged view](#scroll-view-and-paged-view) | `mode?: "scroll" \| "paged"` (default `"scroll"`), `twoPages?: boolean`, `coverPage?: boolean` |
+| `RxPdfViewer.Page` | A single page, without a scroll area: the page canvas, its text and its links | `pageNumber?: number` — pin it to one page instead of following the current one. Useful for a side-by-side or print preview. |
 | `RxPdfViewer.Thumbnails` | A clickable preview per page; clicking jumps to it | `scale?: number` (default `0.18`), `hidePageNumbers?: boolean` |
+| `RxPdfViewer.Outline` | The table of contents that some files have | |
+| `RxPdfViewer.DocumentProperties` | File name and size, title, author, dates, page size and so on, as a list | |
+| `RxPdfViewer.PasswordForm` | Asks for the password of a [protected file](#password-protected-files), and is not there otherwise | |
+| `RxPdfViewer.Frame` | An optional element around your layout. See [keyboard shortcuts and full screen](#keyboard-shortcuts-and-full-screen) | `shortcuts?: boolean`, `autoFocus?: boolean` (both default `false`), `children` |
 
 **Grouped controls**
 
@@ -292,19 +349,39 @@ Every slot accepts `className`, `style`, and `container`
 | --- | --- |
 | `RxPdfViewer.Toolbar` | `PageControls` + `ZoomControls`. Pass `children` to supply your own arrangement instead. |
 | `RxPdfViewer.PageControls` | Previous, page box, `/`, total, next |
-| `RxPdfViewer.ZoomControls` | Zoom out, zoom level, zoom in |
+| `RxPdfViewer.ZoomControls` | Zoom out, zoom box, zoom in |
 
 **Individual controls**
 
 | Slot | Renders | Notes |
 | --- | --- | --- |
-| `RxPdfViewer.PreviousPageButton` | A button | Disabled on page 1 and while a page is painting |
-| `RxPdfViewer.NextPageButton` | A button | Disabled on the last page and while painting |
+| `RxPdfViewer.PreviousPageButton` | A button | Disabled on page 1 |
+| `RxPdfViewer.NextPageButton` | A button | Disabled on the last page |
 | `RxPdfViewer.PageInput` | A number box | Commits on Enter or blur; an out-of-range value is rejected and the old one restored |
 | `RxPdfViewer.PageCount` | The total, as text | |
-| `RxPdfViewer.ZoomInButton` | A button | Disabled past 500% |
-| `RxPdfViewer.ZoomOutButton` | A button | Disabled at 50% |
-| `RxPdfViewer.ZoomLevel` | The zoom as a percentage, e.g. `150%` | |
+| `RxPdfViewer.ZoomInButton` | A button | Disabled at 500% |
+| `RxPdfViewer.ZoomOutButton` | A button | Disabled at 25% |
+| `RxPdfViewer.FitButton` | A button | Switches between fit to page and fit to width. Needs `Pages` |
+| `RxPdfViewer.ZoomInput` | A box with the zoom, to type in | Commits on Enter or blur. Values out of range move to the nearest allowed zoom |
+| `RxPdfViewer.ZoomLevel` | The zoom as plain text, e.g. `150%` | |
+| `RxPdfViewer.RotateButton` | A button | `direction?: "left" \| "right"` (default `"right"`) |
+| `RxPdfViewer.FullScreenButton` | A button | Needs a `Frame`. Disabled where the browser has no full screen, such as on an iPhone |
+| `RxPdfViewer.DownloadButton` | A button | Saves the original file |
+| `RxPdfViewer.PrintButton` | A button | Shows its progress in percent while it prepares the pages. Pressing it then cancels |
+
+**Search.** See [Search](#search).
+
+| Slot | Renders | Notes |
+| --- | --- | --- |
+| `RxPdfViewer.SearchBar` | All the parts below except `SearchButton`, while the search is open | Pass `children` to supply your own arrangement |
+| `RxPdfViewer.SearchButton` | A button | Opens and closes the search |
+| `RxPdfViewer.SearchInput` | The search box | `placeholder?: string`, `autoFocus?: boolean`. Enter and Shift + Enter go to the next and previous match, Esc closes |
+| `RxPdfViewer.MatchCount` | The current match and the total, e.g. `2/14` | Announced by screen readers |
+| `RxPdfViewer.PreviousMatchButton` / `NextMatchButton` | A button | Continues at the other end of the document |
+| `RxPdfViewer.MatchCaseButton` | An on/off button | Off by default |
+| `RxPdfViewer.WholeWordButton` | An on/off button | Off by default |
+| `RxPdfViewer.HighlightAllButton` | An on/off button | On by default. When off, only the current match is highlighted |
+| `RxPdfViewer.CloseSearchButton` | A button | |
 
 Swapping a button's icon and label:
 
@@ -369,25 +446,43 @@ function MyPager() {
 | `totalPages` | `number` | `0` until the document loads |
 | `currentPage` | `number` | 1-based |
 | `scale` | `number` | `1` is 100% |
-| `isRendering` | `boolean` | True while a page is painting |
-| `isLoading` | `boolean` | True until the document loads or fails |
+| `fit` | `"width" \| "page" \| undefined` | Set while the zoom follows the size of `Pages` |
+| `rotation` | `number` | Degrees turned clockwise: `0`, `90`, `180` or `270` |
+| `isFullScreen` | `boolean` | True while the `Frame` fills the screen |
+| `canFullScreen` | `boolean` | False without a `Frame`, or without browser support |
+| `search` | `SearchState` | `query`, `matchCase`, `wholeWord`, `highlightAll`, `isOpen`, `isSearching`, `totalMatches` and `currentMatch` (from 1, or `0` for none) |
+| `outline` | `OutlineItem[] \| undefined` | The table of contents. Empty when the file has none |
+| `printProgress` | `number \| undefined` | From `0` to `1` while the pages are being prepared for printing |
+| `passwordRequest` | `"needed" \| "wrong" \| undefined` | Set while a protected file waits for its password |
+| `isLoading` | `boolean` | True until the document loads or fails, also while it waits for a password |
 | `error` | `Error \| undefined` | Set if loading failed |
-| `canGoNext` / `canGoPrevious` | `boolean` | False at the ends, and while painting |
-| `canZoomIn` / `canZoomOut` | `boolean` | False at the limits, and while painting |
+| `canGoNext` / `canGoPrevious` | `boolean` | False at the ends |
+| `canZoomIn` / `canZoomOut` | `boolean` | False at the limits |
 
 **Actions**
 
 | Action | Signature | Notes |
 | --- | --- | --- |
-| `goToPage` | `(page: number) => void` | Ignored if out of range |
-| `nextPage` / `previousPage` | `() => void` | Ignored at the ends |
-| `zoomIn` / `zoomOut` | `() => void` | Steps of `0.5` |
-| `setScale` | `(scale: number) => void` | Any value from `0.5` to `5.5` |
+| `goToPage` | `(page: number) => void` | Also scrolls there in scroll view. Ignored if out of range |
+| `goToDestination` | `(destination: Destination) => Promise<void>` | Goes to a place in the document, such as an outline item's `dest` or a name the file defines. Does nothing if it does not exist |
+| `nextPage` / `previousPage` | `() => void` | Ignored at the ends. With `twoPages`, they move by a pair |
+| `zoomIn` / `zoomOut` | `() => void` | To the next step: 25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500% |
+| `setScale` | `(scale: number) => void` | Any value from `0.25` to `5` |
+| `setFit` | `(fit: "width" \| "page") => void` | Needs `Pages`. Any other zoom action ends it |
 | `resetScale` | `() => void` | Back to `1` |
+| `setRotation` | `(degrees: number) => void` | Turns every page and thumbnail. Rounded to a quarter turn |
+| `rotateLeft` / `rotateRight` | `() => void` | A quarter turn |
+| `toggleFullScreen` | `() => void` | Needs a `Frame`. Browsers only allow it in response to a click or a key |
+| `openSearch` / `closeSearch` | `() => void` | Opening also moves the focus to the search box. Closing removes the highlights and keeps the query |
+| `setSearch` | `(changes: Partial<SearchOptions>) => void` | Changes `query`, `matchCase`, `wholeWord` or `highlightAll`. A `query` also opens the search |
+| `nextMatch` / `previousMatch` | `() => void` | Continues at the other end of the document |
+| `download` | `() => Promise<void>` | Saves the original file |
+| `print` / `cancelPrint` | `() => Promise<void>` / `() => void` | Prepares every page, then opens the browser's print window |
+| `submitPassword` | `(password: string) => void` | Answers a `passwordRequest` |
 
 Every action keeps a stable identity across renders, so it is safe in a
-dependency array. All of them are ignored while `isRendering` is true, which is
-what stops a fast click from starting two renders on the same canvas.
+dependency array. They also work while a page is still drawing: a new zoom cancels
+the old drawing, and several quick steps all count.
 
 ---
 
@@ -490,25 +585,6 @@ function LocalFileReader() {
 }
 ```
 
-### Keyboard shortcuts
-
-```tsx
-function Shortcuts() {
-  const { nextPage, previousPage } = useRxPdf();
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowRight") nextPage();
-      if (event.key === "ArrowLeft") previousPage();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [nextPage, previousPage]);
-
-  return null;
-}
-```
-
 ### A zoom dropdown instead of buttons
 
 ```tsx
@@ -527,8 +603,8 @@ function ZoomPicker() {
 
 ### Read the document's own metadata
 
-`onDocumentLoad` hands you the pdf.js document, so anything this library does
-not wrap is still available:
+`DocumentProperties` shows it ready-made. For your own use, `onDocumentLoad` hands you
+the pdf.js document, so anything this library does not wrap is still available:
 
 ```tsx
 <RxPdfViewer
@@ -541,39 +617,209 @@ not wrap is still available:
 >
 ```
 
-### Two pages side by side
+---
+
+## Scroll view and paged view
+
+`RxPdfViewer.Pages` shows the document in one of two ways:
+
+- `mode="scroll"` stacks every page. The current page follows as the reader
+  scrolls, and `goToPage` scrolls to a page.
+- `mode="paged"` shows only the current page.
+
+Both share the page, zoom and rotation, so you can switch at any time and the
+reader stays on the same page:
 
 ```tsx
-const { currentPage } = useRxPdf();
+function Reader() {
+  const [mode, setMode] = useState<PagesMode>("scroll");
 
-<div style={{ display: "flex", gap: 16 }}>
-  <RxPdfViewer.Page pageNumber={currentPage} />
-  <RxPdfViewer.Page pageNumber={currentPage + 1} />
-</div>;
+  return (
+    <RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc="/report.pdf">
+      <button onClick={() => setMode(mode === "scroll" ? "paged" : "scroll")}>Change view</button>
+      <div style={{ display: "flex", height: "90vh" }}>
+        {mode === "paged" && <RxPdfViewer.Thumbnails />}
+        <RxPdfViewer.Pages mode={mode} />
+      </div>
+    </RxPdfViewer>
+  );
+}
 ```
+
+`Pages` fills the element around it, so **that element needs a height**.
+
+### Two pages side by side
+
+Add `twoPages` in either view. `coverPage` leaves the first page alone, so that the
+others pair up as in a book:
+
+```tsx
+<RxPdfViewer.Pages mode="paged" twoPages coverPage />
+```
+
+The next and previous buttons then move by a pair, and fitting fits the pair.
+
+### Fitting the page
+
+`setFit("width")` makes the widest page fill the width, and `setFit("page")` makes
+whole pages visible. The zoom then follows when the window or a sidebar changes
+size, until the reader zooms. `FitButton` switches between the two, and
+`initialScale="width"` starts that way, which suits phones.
+
+In scroll view every page keeps the same zoom, so one very large page makes the
+others smaller. Paged view fits each page by itself.
+
+Fitting measures `Pages`, so it does nothing in a layout that only uses `Page`.
+
+### Long documents
+
+Long documents are fine. Only the pages near the screen are drawn, and the rest
+keep their space, so the scrollbar stays right. For the same reason, "select all"
+and the browser's own find only reach the pages that are drawn. Use the
+[search](#search) below instead.
 
 ---
 
-## Continuous scrolling
+## Search
 
-`PdfViewerScroll` is a standalone component that lays every page out in one
-scrollable column, each with its own text layer. It does not use the slot API
-and takes no toolbar.
+`SearchBar` finds text in the whole document, including pages that are not drawn,
+and brings each match on screen in both views:
 
 ```tsx
-import { PdfViewerScroll } from "rx-pdf-viewer";
-
-<PdfViewerScroll workerSrc="/pdf.worker.min.mjs" documentSrc="/report.pdf" scale={1.2} />;
+<RxPdfViewer.Frame shortcuts>
+  <RxPdfViewer.SearchButton />
+  <RxPdfViewer.SearchBar />
+  <RxPdfViewer.Pages />
+</RxPdfViewer.Frame>
 ```
 
-| Prop | Type | Default |
-| --- | --- | --- |
-| `workerSrc` | `string` | — |
-| `documentSrc` | `string \| URL \| ArrayBuffer` | — |
-| `scale` | `number` | `1` |
+It appears when the reader opens it, and closes when another document loads. With
+`shortcuts` on, Ctrl + F opens it. Without a `SearchBar` or `SearchInput` on the page,
+Ctrl + F stays with the browser.
 
-It renders **every page up front**, so a long document costs a lot of memory.
-For a hundred-page file, prefer `RxPdfViewer` with a single `Page`.
+To search from your own code, for example to open a file at a word:
+
+```tsx
+const { setSearch, isLoading } = useRxPdf();
+
+useEffect(() => {
+  if (!isLoading) setSearch({ query: "invoice" });
+}, [isLoading, setSearch]);
+```
+
+The search ignores accents, and treats curly and straight quotes as the same. It
+finds words and phrases that continue on the next line, but not on the next page.
+Scanned pages are pictures and have no text to find.
+
+Change the highlight colours with `--rx-pdf-match` and `--rx-pdf-match-current`.
+Light colours work best, because the text shows through them.
+
+---
+
+## Links, outline and document properties
+
+Links work without any setup. A link inside the document goes to its exact place on
+the page and keeps the reader's zoom. A web link opens in a new tab. Addresses that
+are not safe, such as scripts, are left out.
+
+Place `Outline` where you want the table of contents, for example as a second tab in
+your sidebar. `useRxPdf().outline` tells you whether there is one:
+
+```tsx
+const { outline } = useRxPdf();
+
+{outline?.length ? <RxPdfViewer.Outline /> : <RxPdfViewer.Thumbnails />}
+```
+
+`DocumentProperties` is a plain list, so you decide whether it goes in a dialog, a
+panel or a page of its own.
+
+---
+
+## Download and print
+
+```tsx
+<RxPdfViewer fileName="Invoice 1042.pdf" onError={(error, during) => report(during, error)} {...rest}>
+  <RxPdfViewer.DownloadButton />
+  <RxPdfViewer.PrintButton />
+  <RxPdfViewer.Pages />
+</RxPdfViewer>
+```
+
+Downloading saves the original file. Its name is `fileName`, else the one from the
+server, else the end of the address, else `document.pdf`.
+
+Printing prints the document and not your page around it. Every page is first drawn
+at 150 dots per inch, on paper of its own size, without the reader's rotation. That takes a
+while for a long document, so the button shows the progress and can cancel. Drawn pages are
+pictures: for the sharpest print, readers can download the file and print it from there.
+
+A failure goes to `onError` and leaves the document open.
+
+---
+
+## Password-protected files
+
+Place a `PasswordForm`. It appears only while a protected file waits for its password,
+and says when the password was wrong:
+
+```tsx
+<RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc="/protected.pdf">
+  <RxPdfViewer.PasswordForm />
+  <RxPdfViewer.Pages />
+</RxPdfViewer>
+```
+
+It must be in your layout when the file starts loading. Without it, a protected file
+fails with an error whose `name` is `PasswordException`. If you already know the
+password, pass it as `documentOptions={{ password }}` instead.
+
+For a form of your own, keep `PasswordForm` out of sight with `style` and use
+`passwordRequest` and `submitPassword` from [`useRxPdf`](#userxpdf).
+
+---
+
+## Keyboard shortcuts and full screen
+
+`RxPdfViewer` renders no element of its own, so these two need one. Put a `Frame`
+around the part of your layout that belongs to the viewer:
+
+```tsx
+<RxPdfViewer workerSrc="/pdf.worker.min.mjs" documentSrc="/report.pdf">
+  <RxPdfViewer.Frame shortcuts className="reader">
+    <RxPdfViewer.Toolbar />
+    <RxPdfViewer.FullScreenButton />
+    <RxPdfViewer.Pages />
+  </RxPdfViewer.Frame>
+</RxPdfViewer>
+```
+
+`FullScreenButton` shows everything inside the `Frame` on the whole screen. Controls
+that `container` moves elsewhere are not shown there.
+
+`shortcuts` turns on these keys. On a Mac, use Cmd instead of Ctrl.
+
+| Keys | Action |
+| --- | --- |
+| Ctrl + `+` / `-` / `0` | Zoom in / out / back to 100% |
+| Ctrl + wheel, or a trackpad pinch | Zoom around the pointer |
+| Ctrl + `\` | Switch between fit to page and fit to width |
+| Ctrl + `[` / `]` | Rotate left / right |
+| Left / Right | Previous / next page, or sideways scroll when the page is wider than the screen |
+| Up / Down / Space / Page Up / Page Down | Scroll |
+| Home / End | First / last page |
+| F | Full screen. Esc leaves it |
+| Ctrl + F | Find, when there is a [search](#search) box. Esc closes it |
+| Ctrl + S / Ctrl + P | Download / print, when there is a [button](#download-and-print) for it |
+
+They are off by default because they replace the browser's own. The keys work after
+the reader clicks or tabs into the frame, and stop when they move elsewhere on the
+page. Apart from Ctrl + F, S and P, they never act while someone types in a field, or when your app has already
+called `preventDefault()` on the key. If the viewer is the whole page, add
+`autoFocus` so that the keys work before the first click.
+
+For keys of your own, listen in your app and call the actions from
+[`useRxPdf`](#userxpdf).
 
 ---
 
@@ -584,12 +830,24 @@ The package ships its own types; nothing extra to install. The useful ones:
 ```ts
 import type {
   RxPdfViewerProps,
+  DocumentOptions,
   RxPdfContextValue,
   SlotProps,
   PageSlotProps,
   ThumbnailsSlotProps,
   ButtonSlotProps,
-  PdfViewerScrollProps,
+  PagesSlotProps,
+  PagesMode,
+  FitMode,
+  FrameSlotProps,
+  RotateButtonSlotProps,
+  SearchOptions,
+  SearchState,
+  SearchBarSlotProps,
+  SearchInputSlotProps,
+  Destination,
+  OutlineItem,
+  ViewerTask,
 } from "rx-pdf-viewer";
 ```
 
@@ -611,7 +869,9 @@ viewer state into a function of your own.
 | `getDocument` type error in your own pdf.js code | pdf.js 6 wants `getDocument({ url })`, not `getDocument(url)` |
 | Worker fails only in production | The worker file is not deployed. Confirm it is in your published `public/` output |
 | `Setting up fake worker failed` | The `workerSrc` URL returns HTML (usually your app's 404 page) instead of JavaScript |
-| Thumbnails are slow on a big file | Every thumbnail renders at once. Lower `scale`, or leave `Thumbnails` out |
+| Some Chinese, Japanese or Korean text, or a scanned image, is missing | pdf.js needs extra files. See [extra pdf.js files](#extra-pdfjs-files-and-request-options) |
+| `PasswordException` | The file is protected. Add a [`PasswordForm`](#password-protected-files) |
+| `Pages` is empty or very short | It fills the element around it. Give that element a height |
 
 ---
 
@@ -660,21 +920,23 @@ point — and so the browser build of pdf.js — to check every export is presen
 and jsdom is not a real browser.
 
 Rasterising a page is **not** covered by the tests. That needs a real canvas,
-so check it in the browser demo below before publishing.
+so check it in the playground below before publishing.
 
-### The browser demo
+### The playground
 
-`demo/` is a small Vite app that mounts the library against a three-page PDF.
-Use it to see real drawing: canvas output, text-layer alignment, text
-selection, zoom, paging, thumbnails and the continuous-scroll viewer.
+`playground/` is a small React 19 app made with `npm create vite@latest`. It uses
+the library as your app would, and shows both views in a layout like Chrome's PDF
+viewer. Its samples cover long, mixed-size, rotated, Chinese, scanned,
+password-protected and broken files, and one with links and an outline, and it can open your own.
 
 ```bash
-npm run demo       # serve the demo at http://localhost:5188
-npm run demo:pdf   # rebuild demo/public/sample.pdf, only if you change it
+npm --prefix playground install   # once
+npm run playground                # http://localhost:5173
 ```
 
 It imports from `src/` directly, not from `dist/`, so your edits show without
-building first.
+building first. `playground/scripts/prepare.mjs` writes the samples each time it
+starts.
 
 ---
 

@@ -10,8 +10,7 @@
   "scripts": {
     "build": "npm run clean && tsup ./src/index.ts --format esm --dts",
     "clean": "rimraf dist",
-    "demo": "vite --config demo/vite.config.ts",
-    "demo:pdf": "node demo/makeSample.mjs",
+    "playground": "npm --prefix playground run dev",
     "dev": "vitest",
     "lint": "tsc",
     "prepublishOnly": "npm run lint && npm run test && npm run build",
@@ -50,8 +49,8 @@
     "vitest": "^1.6.0"
   },
   "peerDependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^18.3.1 || ^19.0.0",
+    "react-dom": "^18.3.1 || ^19.0.0"
   },
   "dependencies": {
     "pdfjs-dist": "^6.5.438"
