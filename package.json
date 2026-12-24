@@ -28,8 +28,17 @@
   "bugs": {
     "url": "https://github.com/rrijvy/rx-pdf-viewer/issues"
   },
-  "homepage": "https://github.com/rrijvy/rx-pdf-viewer#readme",
-  "description": "",
+  "homepage": "https://rrijvy.github.io/rx-pdf-viewer/",
+  "description": "A PDF viewer for React, built on pdf.js, that you arrange and style yourself. Scroll and paged views, search, thumbnails, outline, print and download.",
+  "keywords": [
+    "react",
+    "pdf",
+    "pdf-viewer",
+    "react-pdf-viewer",
+    "pdfjs",
+    "pdf.js",
+    "viewer"
+  ],
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
