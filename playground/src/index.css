@@ -8,13 +8,20 @@ body {
 }
 
 .app {
-  --rx-pdf-surface: #282828;
-  --rx-pdf-background: #282828;
-  --bar: #3c3c3c;
-  --field: #282828;
-  --line: rgb(255 255 255 / 0.3);
-  --selected: rgb(138 180 248 / 0.25);
-  --selected-text: #a8c7fa;
+  --rx-pdf-surface: #2b2b2b;
+  --rx-pdf-background: #1f1f1f;
+  --rx-pdf-text: #f1f3f4;
+  --bar: #353535;
+  --popup: #3a3a3a;
+  --field: #1f1f1f;
+  --rx-pdf-field: var(--field);
+  --line: rgb(255 255 255 / 0.14);
+  --field-line: rgb(255 255 255 / 0.24);
+  --quiet: #bdc1c6;
+  --selected: rgb(138 180 248 / 0.24);
+  --selected-text: #c2dbff;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  --page-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -23,14 +30,22 @@ body {
   background: var(--rx-pdf-background);
 }
 
-.app-light {
+/* Two classes, so that these win over the library's own light theme. */
+.app.app-light {
   --rx-pdf-surface: #f8f9fa;
-  --rx-pdf-background: #e8eaed;
+  --rx-pdf-background: #e4e7eb;
+  --rx-pdf-text: #202124;
   --bar: #fff;
-  --field: #f1f3f4;
-  --line: rgb(0 0 0 / 0.2);
+  --popup: #fff;
+  --field: #fff;
+  --rx-pdf-field: var(--field);
+  --line: rgb(0 0 0 / 0.12);
+  --field-line: rgb(0 0 0 / 0.22);
+  --quiet: #5f6368;
   --selected: #d3e3fd;
-  --selected-text: #0b57d0;
+  --selected-text: #0842a0;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.18), 0 1px 4px rgb(0 0 0 / 0.14);
+  --page-shadow: 0 1px 4px rgb(60 64 67 / 0.3);
 }
 
 .bar {
@@ -41,7 +56,7 @@ body {
   min-height: 56px;
   padding: 0 12px;
   background: var(--bar);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  border-bottom: 1px solid var(--line);
   z-index: 1;
 }
 
@@ -100,7 +115,7 @@ body {
 .icon-button:focus-visible,
 .icon-button:focus-within,
 .switch button:focus-visible,
-.bar select:focus-visible {
+.menu-button:focus-visible {
   outline: 2px solid var(--rx-pdf-accent);
 }
 
@@ -125,16 +140,56 @@ body {
   color: var(--selected-text);
 }
 
-.bar select {
-  min-width: 0;
-  max-width: 150px;
-  height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--field);
+.menu-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 18px;
+  background: transparent;
   color: inherit;
   font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  background: var(--rx-pdf-hover);
+}
+
+.bar :is(.icon-button, .menu-button):has(+ .menu:popover-open) {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+
+.bar .rx-pdf-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.bar :is(.rx-pdf-page-input, .rx-pdf-zoom-input),
+.stage :is(.rx-pdf-search-input, .rx-pdf-password-input) {
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+}
+
+.bar :is(.rx-pdf-page-input, .rx-pdf-zoom-input) {
+  height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar .rx-pdf-page-input {
+  width: 44px;
+}
+
+.bar .rx-pdf-zoom-input {
+  width: 60px;
 }
 
 .body {
@@ -165,6 +220,33 @@ body {
   max-width: 85vw;
 }
 
+.sidebar .rx-pdf-thumbnail {
+  color: var(--quiet);
+}
+
+.sidebar .rx-pdf-thumbnail-picture {
+  border-radius: 2px;
+  box-shadow: var(--page-shadow);
+}
+
+.sidebar .rx-pdf-thumbnail[aria-current] {
+  color: var(--selected-text);
+  font-weight: 600;
+}
+
+.sidebar .rx-pdf-thumbnail[aria-current] .rx-pdf-thumbnail-picture {
+  outline-width: 3px;
+  outline-offset: 2px;
+}
+
+.stage .rx-pdf-page {
+  box-shadow: var(--page-shadow);
+}
+
+.stage .rx-pdf-pages {
+  scrollbar-width: thin;
+}
+
 .scrim {
   display: none;
 }
@@ -173,37 +255,63 @@ body {
 .properties,
 .notice,
 .stage .rx-pdf-password-form {
-  border: 0;
-  border-radius: 8px;
-  background: var(--bar);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--popup);
   color: var(--rx-pdf-text);
-  box-shadow: 0 2px 12px rgb(0 0 0 / 0.4);
+  box-shadow: var(--shadow);
 }
 
 .menu {
   position: fixed;
-  inset: 52px 12px auto auto;
-  width: 230px;
+  inset: auto;
+  --menu-width: 256px;
+  width: var(--menu-width);
+  max-height: calc(100dvh - 80px);
   margin: 0;
-  padding: 8px 0;
+  padding: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
 }
 
 .menu hr {
-  margin: 8px 0;
+  margin: 6px 10px;
   border: 0;
   border-top: 1px solid var(--line);
 }
 
 .menu-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 9px 16px 9px 40px;
+  min-height: 40px;
+  padding: 4px 10px;
   border: 0;
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.menu-item svg {
+  flex-shrink: 0;
+  color: var(--quiet);
+}
+
+.menu-text {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.menu-text small {
+  color: var(--quiet);
+  font-size: 12px;
 }
 
 .menu-item:hover:not(:disabled) {
@@ -212,6 +320,7 @@ body {
 
 .menu-item:disabled {
   opacity: 0.4;
+  cursor: default;
 }
 
 .menu-item:focus-visible {
@@ -219,16 +328,26 @@ body {
   outline-offset: -2px;
 }
 
-.menu-item[aria-pressed='true']::before {
+.menu-item[aria-pressed='true'],
+.menu-item[aria-current='true'] {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+
+.menu-item[aria-pressed='true'] :is(svg, small),
+.menu-item[aria-current='true'] :is(svg, small) {
+  color: inherit;
+}
+
+.menu-item[aria-pressed='true']::after {
   content: '✓';
-  position: absolute;
-  left: 16px;
+  margin-left: auto;
 }
 
 .properties {
   width: 480px;
   max-width: calc(100vw - 32px);
-  padding: 20px;
+  padding: 24px;
 }
 
 .properties::backdrop {
@@ -245,15 +364,20 @@ body {
   background: transparent;
 }
 
+.properties .rx-pdf-properties dt {
+  color: var(--quiet);
+  opacity: 1;
+}
+
 .properties form {
   text-align: right;
 }
 
 .properties form button,
 .notice button {
-  padding: 8px 16px;
+  padding: 9px 18px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--selected);
   color: var(--selected-text);
   font: inherit;
@@ -294,9 +418,10 @@ body {
   z-index: 1;
   width: 460px;
   max-width: calc(100% - 40px);
-  border-radius: 8px;
-  background: var(--bar);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--popup);
+  box-shadow: var(--shadow);
 }
 
 .status {
@@ -331,8 +456,20 @@ body {
     gap: 0;
   }
 
-  .bar select {
-    max-width: 92px;
+  .menu-button {
+    padding-left: 12px;
+  }
+
+  .bar .rx-pdf-group {
+    gap: 2px;
+  }
+
+  .bar .rx-pdf-zoom-input {
+    width: 54px;
+  }
+
+  .menu-item {
+    min-height: 44px;
   }
 
   /* The find bar takes two rows on a phone, so it goes above the page instead of over it. */
@@ -345,6 +482,7 @@ body {
     position: static;
     width: auto;
     max-width: none;
+    border-width: 0 0 1px;
     border-radius: 0;
     box-shadow: none;
   }
