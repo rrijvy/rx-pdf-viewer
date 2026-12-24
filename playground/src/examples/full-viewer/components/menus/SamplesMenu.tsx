@@ -1,7 +1,7 @@
+import { SAMPLES, sample } from '../../samples'
+import type { OpenFile } from '../../samples'
+import { ChevronIcon } from '../icons'
 import Menu from './Menu'
-import { ChevronIcon } from './icons'
-import { SAMPLES, sample } from './samples'
-import type { OpenFile } from './samples'
 
 type SamplesMenuProps = { source: OpenFile['source']; onOpen: (file: OpenFile) => void }
 

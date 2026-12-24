@@ -1,6 +1,17 @@
 import { RxPdfViewer } from 'rx-pdf-viewer'
 import Menu from './Menu'
-import { CoverIcon, DownloadIcon, FullScreenIcon, InfoIcon, MoonIcon, MoreIcon, PrintIcon, RotateIcon, SunIcon, TwoPagesIcon } from './icons'
+import {
+  CoverIcon,
+  DownloadIcon,
+  FullScreenIcon,
+  InfoIcon,
+  MoonIcon,
+  MoreIcon,
+  PrintIcon,
+  RotateIcon,
+  SunIcon,
+  TwoPagesIcon,
+} from '../icons'
 
 type MoreMenuProps = {
   small: boolean

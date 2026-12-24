@@ -1,10 +1,11 @@
 import { useRef } from 'react'
 import type { KeyboardEvent, ReactNode, ToggleEvent } from 'react'
+import './menus.css'
 
 type MenuProps = { id: string; className: string; title: string; label: ReactNode; children: ReactNode }
 
 /** A button with a list of actions under it. The arrow keys move through the list. */
-const Menu = ({ id, className, title, label, children }: MenuProps) => {
+export default function Menu({ id, className, title, label, children }: MenuProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -54,5 +55,3 @@ const Menu = ({ id, className, title, label, children }: MenuProps) => {
     </>
   )
 }
-
-export default Menu

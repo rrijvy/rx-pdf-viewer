@@ -1,9 +1,12 @@
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { RxPdfViewer } from 'rx-pdf-viewer'
 import type { PagesMode } from 'rx-pdf-viewer'
-import SamplesMenu from './SamplesMenu'
-import { FileIcon, MenuIcon, PagedIcon, ScrollIcon } from './icons'
-import type { OpenFile } from './samples'
+import type { OpenFile } from '../../samples'
+import { MenuIcon } from '../icons'
+import SamplesMenu from '../menus/SamplesMenu'
+import OpenFileButton from './OpenFileButton'
+import ViewSwitch from './ViewSwitch'
+import './Toolbar.css'
 
 type ToolbarProps = {
   small: boolean
@@ -19,12 +22,6 @@ type ToolbarProps = {
 
 export default function Toolbar(props: ToolbarProps) {
   const { small, file, onOpen, mode, onMode, sidebarOpen, onSidebar, children } = props
-
-  const openLocalFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const picked = event.target.files?.[0]
-    event.target.value = ''
-    if (picked) onOpen({ name: picked.name, source: await picked.arrayBuffer() })
-  }
 
   return (
     <header className="bar">
@@ -52,22 +49,12 @@ export default function Toolbar(props: ToolbarProps) {
         <RxPdfViewer.FitButton className="icon-button" />
         {!small && <RxPdfViewer.RotateButton className="icon-button" direction="left" />}
         <span className="divider" />
-        <div className="switch" role="group" aria-label="View">
-          <button type="button" title="Scroll view" aria-pressed={mode === 'scroll'} onClick={() => onMode('scroll')}>
-            <ScrollIcon />
-          </button>
-          <button type="button" title="Paged view" aria-pressed={mode === 'paged'} onClick={() => onMode('paged')}>
-            <PagedIcon />
-          </button>
-        </div>
+        <ViewSwitch mode={mode} onMode={onMode} />
       </div>
 
       <div className="bar-end">
         <SamplesMenu source={file.source} onOpen={onOpen} />
-        <label className="icon-button" title="Open a file">
-          <FileIcon />
-          <input type="file" accept="application/pdf" aria-label="Open a file" onChange={openLocalFile} />
-        </label>
+        <OpenFileButton onOpen={onOpen} />
         <RxPdfViewer.SearchButton className="icon-button" />
         {!small && (
           <>

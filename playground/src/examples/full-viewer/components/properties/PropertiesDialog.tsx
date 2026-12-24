@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { RxPdfViewer } from 'rx-pdf-viewer'
+import './PropertiesDialog.css'
 
 export default function PropertiesDialog({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)

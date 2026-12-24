@@ -1,8 +1,8 @@
 import type { MouseEvent } from 'react'
 import { RxPdfViewer } from 'rx-pdf-viewer'
-import { OutlineIcon, ThumbnailsIcon } from './icons'
-
-export type SidebarTab = 'thumbnails' | 'outline'
+import SidebarTabs from './SidebarTabs'
+import type { SidebarTab } from './SidebarTabs'
+import './Sidebar.css'
 
 type SidebarProps = {
   tab: SidebarTab
@@ -21,24 +21,7 @@ export default function Sidebar({ tab, onTab, onClose, small }: SidebarProps) {
     <>
       <div className="scrim" onClick={onClose} />
       <aside className="sidebar" aria-label="Sidebar" onClick={closeAfterPicking}>
-        <div className="switch" role="group" aria-label="Sidebar shows">
-          <button
-            type="button"
-            title="Thumbnails"
-            aria-pressed={tab === 'thumbnails'}
-            onClick={() => onTab('thumbnails')}
-          >
-            <ThumbnailsIcon />
-          </button>
-          <button
-            type="button"
-            title="Outline"
-            aria-pressed={tab === 'outline'}
-            onClick={() => onTab('outline')}
-          >
-            <OutlineIcon />
-          </button>
-        </div>
+        <SidebarTabs tab={tab} onTab={onTab} />
         {tab === 'thumbnails' ? <RxPdfViewer.Thumbnails /> : <RxPdfViewer.Outline />}
       </aside>
     </>

@@ -1,7 +1,7 @@
 import { RxPdfViewer } from 'rx-pdf-viewer'
 import { workerSrc } from '../../pdfSetup'
-import MyPager from './MyPager'
-import MyZoom from './MyZoom'
+import MyPager from './components/MyPager'
+import MyZoom from './components/MyZoom'
 import './CustomComponents.css'
 
 /** Your own components, next to a ready-made button with your own look. */

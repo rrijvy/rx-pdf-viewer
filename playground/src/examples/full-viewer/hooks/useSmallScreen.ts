@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** The same width as in FullViewer.css. */
+/** The same width as in the CSS files. */
 const smallScreen = window.matchMedia('(max-width: 900px)')
 
 export const useSmallScreen = () =>

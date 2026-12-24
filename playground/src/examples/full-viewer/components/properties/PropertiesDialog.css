@@ -1,0 +1,28 @@
+.properties {
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  padding: 24px;
+}
+
+.properties::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.properties h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.properties .rx-pdf-properties {
+  padding: 12px 0;
+  background: transparent;
+}
+
+.properties .rx-pdf-properties dt {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+.properties form {
+  text-align: right;
+}

@@ -1,0 +1,117 @@
+.menu-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0 8px 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 18px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  background: var(--rx-pdf-hover);
+}
+
+.bar :is(.icon-button, .menu-button):has(+ .menu:popover-open) {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  --menu-width: 256px;
+  width: var(--menu-width);
+  max-height: calc(100dvh - 120px);
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.menu hr {
+  margin: 6px 10px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item svg {
+  flex-shrink: 0;
+  color: var(--quiet);
+}
+
+.menu-text {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.menu-text small {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: var(--rx-pdf-hover);
+}
+
+.menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.menu-item:focus-visible {
+  outline: 2px solid var(--rx-pdf-accent);
+  outline-offset: -2px;
+}
+
+.menu-item[aria-pressed='true'],
+.menu-item[aria-current='true'] {
+  background: var(--selected);
+  color: var(--selected-text);
+}
+
+.menu-item[aria-pressed='true'] :is(svg, small),
+.menu-item[aria-current='true'] :is(svg, small) {
+  color: inherit;
+}
+
+.menu-item[aria-pressed='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+
+@media (max-width: 900px) {
+  .menu-button {
+    padding-left: 12px;
+  }
+
+  .menu-item {
+    min-height: 44px;
+  }
+}

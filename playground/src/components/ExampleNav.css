@@ -1,0 +1,43 @@
+.examples {
+  display: flex;
+  flex-shrink: 0;
+  align-items: stretch;
+  height: 40px;
+  padding: 0 8px;
+  background: #17181a;
+  font-size: 13px;
+}
+
+.examples a {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 2px solid transparent;
+  color: #bdc1c6;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.examples a:hover {
+  color: #fff;
+}
+
+.examples a:focus-visible {
+  outline: 2px solid #8ab4f8;
+  outline-offset: -2px;
+}
+
+.examples a[aria-current] {
+  border-color: #8ab4f8;
+  color: #fff;
+}
+
+.examples .code-link {
+  margin-left: auto;
+}
+
+@media (max-width: 480px) {
+  .examples a {
+    padding: 0 8px;
+  }
+}
