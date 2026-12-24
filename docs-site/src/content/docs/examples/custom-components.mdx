@@ -1,0 +1,43 @@
+---
+title: Custom components
+description: Your own zoom slider, page list and colours.
+tableOfContents: false
+---
+
+import Example from '../../../components/Example.astro'
+
+You can replace any control with your own component. This example has its own zoom and page controls,
+a ready-made button with a different look, and its own colours.
+
+<Example
+  id="custom-components"
+  title="Custom components example"
+  files={['CustomComponents.tsx', 'components/MyZoom.tsx', 'components/MyPager.tsx', 'CustomComponents.css']}
+/>
+
+## How it works
+
+### Your own component
+
+`useRxPdf` gives any component inside `RxPdfViewer` the current state and the actions. `MyZoom` reads
+`scale` and calls `zoomIn`, `zoomOut` and `setScale`. `MyPager` does the same with the pages.
+
+The hook does not work outside `RxPdfViewer`, because that is where the state lives.
+
+### A ready-made button with your own look
+
+Pass a `className` and your own content to change how a button looks. It keeps its behaviour:
+
+```tsx
+<RxPdfViewer.RotateButton className="custom-button" title="Turn the pages">
+  Rotate
+</RxPdfViewer.RotateButton>
+```
+
+Your class replaces the built-in one, so you start from an unstyled button.
+
+### Your own colours
+
+Set the library's CSS variables on an element around the viewer. The example sets
+`--rx-pdf-background` and `--rx-pdf-accent`. See
+[all the variables](/rx-pdf-viewer/guides/styling/#colours).

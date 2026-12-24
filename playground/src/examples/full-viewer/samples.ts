@@ -13,4 +13,4 @@ export const SAMPLES = [
   ['broken.pdf', 'Broken file', 'Shows the error'],
 ]
 
-export const sample = (name: string): OpenFile => ({ name, source: `/samples/${name}` })
+export const sample = (name: string): OpenFile => ({ name, source: `samples/${name}` })

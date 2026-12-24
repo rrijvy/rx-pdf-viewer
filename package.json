@@ -10,6 +10,7 @@
   "scripts": {
     "build": "npm run clean && tsup ./src/index.ts --format esm --dts",
     "clean": "rimraf dist",
+    "docs": "npm --prefix docs-site run dev",
     "playground": "npm --prefix playground run dev",
     "dev": "vitest",
     "lint": "tsc",

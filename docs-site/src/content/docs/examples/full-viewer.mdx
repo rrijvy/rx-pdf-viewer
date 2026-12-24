@@ -1,0 +1,33 @@
+---
+title: Full viewer
+description: Every feature, arranged like Chrome's PDF viewer.
+tableOfContents: false
+---
+
+import Example from '../../../components/Example.astro'
+
+Every feature of the library, arranged like Chrome's PDF viewer. Open **Samples** to try long, rotated,
+scanned, password-protected and broken files, or open a file of your own. It stays on your computer.
+
+<Example
+  id="full-viewer"
+  title="Full viewer example"
+  height={680}
+  files={[
+    'FullViewer.tsx',
+    'components/toolbar/Toolbar.tsx',
+    'components/sidebar/Sidebar.tsx',
+    'components/menus/MoreMenu.tsx',
+    'components/messages/Status.tsx',
+    'FullViewer.css',
+  ]}
+/>
+
+These are the main files. The menus, icons and other small parts are in the
+[folder on GitHub](https://github.com/rrijvy/rx-pdf-viewer/tree/main/playground/src/examples/full-viewer).
+To use this viewer, copy the whole folder and `pdfSetup.ts`.
+
+## Keyboard shortcuts
+
+The example turns on the library's shortcuts with `shortcuts` on `RxPdfViewer.Frame`. They work once you
+have clicked inside the viewer. See [the list of keys](/rx-pdf-viewer/guides/keyboard-and-full-screen/).

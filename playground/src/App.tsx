@@ -3,6 +3,9 @@ import { EXAMPLES } from './examples'
 import { useHash } from './hooks/useHash'
 import './App.css'
 
+/** `?embed` in the address hides the tabs. The documentation shows the examples that way. */
+const embedded = new URLSearchParams(window.location.search).has('embed')
+
 /** Only picks the example to show. The examples do not depend on it. */
 export default function App() {
   const hash = useHash()
@@ -10,7 +13,7 @@ export default function App() {
 
   return (
     <div className="playground">
-      <ExampleNav current={id} />
+      {!embedded && <ExampleNav current={id} />}
       <div className="example">
         <Example />
       </div>

@@ -1,0 +1,29 @@
+---
+title: Basic
+description: The ready-made toolbar and pages, in one short file.
+tableOfContents: false
+---
+
+import Example from '../../../components/Example.astro'
+
+The smallest useful viewer: the ready-made `Toolbar` above `Pages`.
+
+<Example id="basic" title="Basic example" files={['Basic.tsx']} />
+
+## Use it in your app
+
+1. Import the library's styles once, for example in your main file:
+
+   ```tsx
+   import 'rx-pdf-viewer/dist/index.css'
+   ```
+
+2. Copy `Basic.tsx` and `pdfSetup.ts`, and correct the import between them if you put them elsewhere.
+3. Change `documentSrc` to the address of your own file.
+4. Give the element around `<Basic />` a height, because the viewer fills it.
+
+`pdfSetup.ts` gives pdf.js its worker. The `?url` import in it is for Vite. For other tools, see
+[Framework setup](/rx-pdf-viewer/guides/frameworks/).
+
+`documentOptions` in the same file is optional, and this example does not use it. It needs
+[extra files from pdfjs-dist](/rx-pdf-viewer/guides/opening-files/#extra-pdfjs-files).

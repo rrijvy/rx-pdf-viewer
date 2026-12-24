@@ -1,0 +1,55 @@
+# Builds the documentation site and publishes it to https://rrijvy.github.io/rx-pdf-viewer/
+name: Publish the docs
+
+on:
+  push:
+    branches: [main]
+    # The site shows the playground, which is built from the library's source.
+    paths:
+      - .github/workflows/docs.yml
+      - docs-site/**
+      - playground/**
+      - src/**
+      - package.json
+  # Adds a "Run workflow" button on the Actions page.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, and never stop one halfway through publishing.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Not `npm ci`, because the lock files are not in the repository.
+      - run: npm install
+      - run: npm --prefix playground install
+      - run: npm --prefix docs-site install
+      - run: npm --prefix docs-site run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs-site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

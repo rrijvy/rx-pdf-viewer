@@ -16,6 +16,9 @@ import { useSidebar } from './hooks/useSidebar'
 import { useSmallScreen } from './hooks/useSmallScreen'
 import { sample } from './samples'
 
+/** Inside another page, such as the documentation, the viewer should not take the focus from it. */
+const inFrame = window.self !== window.top
+
 /** Every feature, arranged like Chrome's PDF viewer. */
 export default function FullViewer() {
   const [file, setFile] = useState(() => sample('document.pdf'))
@@ -42,7 +45,7 @@ export default function FullViewer() {
       initialScale={small ? 'width' : 1}
       onPageError={(error, page) => console.error(`Page ${page} could not be drawn`, error)}
     >
-      <RxPdfViewer.Frame className={light ? 'viewer viewer-light rx-pdf-light' : 'viewer'} shortcuts autoFocus>
+      <RxPdfViewer.Frame className={light ? 'viewer viewer-light rx-pdf-light' : 'viewer'} shortcuts autoFocus={!inFrame}>
         <Toolbar
           small={small}
           file={file}

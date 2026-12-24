@@ -1,0 +1,74 @@
+---
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components'
+
+/** Shows an example from the playground: running, and its code read from the same files. */
+interface Props {
+  /** Its folder in `playground/src/examples`. */
+  id: string
+  title: string
+  /** The files to show, from that folder. */
+  files: string[]
+  height?: number
+}
+
+const { id, title, files, height = 560 } = Astro.props
+
+const sources = import.meta.glob<string>('../../../playground/src/**/*.{ts,tsx,css}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
+
+const read = (path: string) => {
+  const code = sources[`../../../playground/src/${path}`]
+  if (code === undefined) throw new Error(`There is no playground/src/${path}`)
+  return code
+}
+
+const tabs = [...files.map((file) => ({ file, code: read(`examples/${id}/${file}`) })), { file: 'pdfSetup.ts', code: read('pdfSetup.ts') }]
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+const demo = `${base}/playground/index.html`
+const github = `https://github.com/rrijvy/rx-pdf-viewer/tree/main/playground/src/examples/${id}`
+---
+
+<div class="not-content demo">
+  <iframe src={`${demo}?embed#${id}`} title={`${title}, running`} height={height} allow="fullscreen" loading="lazy"></iframe>
+</div>
+<p class="links">
+  <a href={`${demo}#${id}`} target="_blank">Open it on its own page</a>
+  <a href={github}>See the folder on GitHub</a>
+</p>
+
+<h2 id="code">Code</h2>
+<Tabs>
+  {
+    tabs.map(({ file, code }) => (
+      <TabItem label={file.split('/').at(-1)!}>
+        <Code code={code} lang={file.split('.').at(-1)!} title={file} />
+      </TabItem>
+    ))
+  }
+</Tabs>
+
+<style>
+  .demo {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  iframe {
+    display: block;
+    width: 100%;
+    max-height: 80vh;
+    border: 0;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    font-size: var(--sl-text-sm);
+  }
+</style>

@@ -1,0 +1,41 @@
+---
+title: rx-pdf-viewer
+description: A PDF viewer for React that you arrange and style yourself.
+template: splash
+hero:
+  tagline: A PDF viewer for React that you arrange and style yourself.
+  actions:
+    - text: Get started
+      link: /rx-pdf-viewer/guides/getting-started/
+      icon: right-arrow
+    - text: See the examples
+      link: /rx-pdf-viewer/examples/basic/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components'
+
+:::note[Version 2.0 is coming]
+These pages describe version 2.0, which is not on npm yet. The examples do not work with 1.x.
+:::
+
+<CardGrid>
+  <Card title="Your layout" icon="puzzle">
+    Every part is a separate component. Put the toolbar, the pages and the thumbnails where you want them.
+  </Card>
+  <Card title="Your components" icon="pencil">
+    Build your own controls with the `useRxPdf` hook, or restyle the ready-made ones.
+  </Card>
+  <Card title="Complete" icon="document">
+    Scroll and paged views, search, links, outline, print, download and password-protected files.
+  </Card>
+  <Card title="Fast on long files" icon="rocket">
+    Only the pages near the screen are drawn.
+  </Card>
+</CardGrid>
+
+## Examples
+
+<LinkCard title="Basic" description="The ready-made toolbar and pages, in one short file." href="/rx-pdf-viewer/examples/basic/" />
+<LinkCard title="Custom components" description="Your own zoom slider, page list and colours." href="/rx-pdf-viewer/examples/custom-components/" />
+<LinkCard title="Full viewer" description="Every feature, arranged like Chrome's PDF viewer." href="/rx-pdf-viewer/examples/full-viewer/" />

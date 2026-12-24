@@ -21,6 +21,8 @@
 
 .bar-end {
   justify-content: flex-end;
+  /* Keeps its full width. On a narrow screen the file name gets shorter instead. */
+  min-width: auto;
 }
 
 .file-name {

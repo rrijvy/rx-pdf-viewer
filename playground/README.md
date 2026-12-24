@@ -24,13 +24,13 @@ npm run playground               # http://localhost:5173
 1. Install the library: `npm install rx-pdf-viewer pdfjs-dist`.
 2. Import `rx-pdf-viewer/dist/index.css` once, as in [main.tsx](src/main.tsx).
 3. Copy the example's folder and [pdfSetup.ts](src/pdfSetup.ts). Its `?url` import is
-   for Vite. For other tools, see "Framework setup" in the [main README](../README.md#framework-setup).
+   for Vite. For other tools, see [Framework setup](https://rrijvy.github.io/rx-pdf-viewer/guides/frameworks/).
 4. Give the element around the example a height, because it fills that element.
 5. Change `documentSrc` to your own file.
 
 `documentOptions` in `pdfSetup.ts` points to folders that the playground copies from
 `pdfjs-dist`. To use it, copy them too, as described under
-[Extra pdf.js files](../README.md#extra-pdfjs-files-and-request-options).
+[Extra pdf.js files](https://rrijvy.github.io/rx-pdf-viewer/guides/opening-files/#extra-pdfjs-files).
 
 ## Where things are
 

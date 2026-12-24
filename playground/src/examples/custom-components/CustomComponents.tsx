@@ -7,7 +7,7 @@ import './CustomComponents.css'
 /** Your own components, next to a ready-made button with your own look. */
 export default function CustomComponents() {
   return (
-    <RxPdfViewer workerSrc={workerSrc} documentSrc="/samples/guide.pdf" initialScale="page">
+    <RxPdfViewer workerSrc={workerSrc} documentSrc="samples/guide.pdf" initialScale="page">
       {/* The class also sets the viewer's colours, through its CSS variables. */}
       <div className="custom rx-pdf-light">
         <div className="custom-pages">
