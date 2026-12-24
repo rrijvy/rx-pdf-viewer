@@ -7,10 +7,6 @@ Install the package, make one file available to the browser, import the styles, 
 
 ## Install
 
-:::note
-Version 2.0, which these pages describe, is not on npm yet. This command still installs 1.x.
-:::
-
 ```bash
 npm install rx-pdf-viewer
 ```
