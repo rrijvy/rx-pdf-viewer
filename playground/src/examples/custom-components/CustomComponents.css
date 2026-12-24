@@ -1,0 +1,80 @@
+/* Two classes, so that these win over the library's own light theme. */
+.custom.rx-pdf-light {
+  --rx-pdf-background: #ece9fb;
+  --rx-pdf-accent: #5b3fd6;
+}
+
+.custom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  background: var(--rx-pdf-background);
+}
+
+.custom-pages {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.custom-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  box-sizing: border-box;
+  margin: 12px;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #fff;
+  color: #2a2147;
+  box-shadow: 0 6px 24px rgb(42 33 71 / 0.28);
+}
+
+.custom-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.custom-button,
+.custom-select {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.custom-button:hover:not(:disabled),
+.custom-select:hover:not(:disabled) {
+  background: #ece9fb;
+}
+
+.custom-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.custom-button:focus-visible,
+.custom-select:focus-visible,
+.custom-slider:focus-visible {
+  outline: 2px solid var(--rx-pdf-accent);
+}
+
+.custom-slider {
+  width: 120px;
+  accent-color: var(--rx-pdf-accent);
+}
+
+.custom-percent {
+  width: 64px;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}

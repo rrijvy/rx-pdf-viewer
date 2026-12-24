@@ -8,7 +8,11 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     // The library's own source, so edits show at once. Import it exactly as an app would.
-    alias: { 'rx-pdf-viewer': root('src/index.ts'), 'pdfjs-dist': root('node_modules/pdfjs-dist') },
+    alias: {
+      'rx-pdf-viewer/dist/index.css': root('src/styles.css'),
+      'rx-pdf-viewer': root('src/index.ts'),
+      'pdfjs-dist': root('node_modules/pdfjs-dist'),
+    },
     // The library's folder has its own React. Two copies on one page break hooks.
     dedupe: ['react', 'react-dom'],
   },

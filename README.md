@@ -601,6 +601,9 @@ function ZoomPicker() {
 }
 ```
 
+The playground has a [zoom slider and a page list](playground/src/examples/custom-components)
+made the same way.
+
 ### Read the document's own metadata
 
 `DocumentProperties` shows it ready-made. For your own use, `onDocumentLoad` hands you
@@ -925,9 +928,13 @@ so check it in the playground below before publishing.
 ### The playground
 
 `playground/` is a small React 19 app made with `npm create vite@latest`. It uses
-the library as your app would, and shows both views in a layout like Chrome's PDF
-viewer. Its samples cover long, mixed-size, rotated, Chinese, scanned,
-password-protected and broken files, and one with links and an outline, and it can open your own.
+the library as your app would, through [examples you can copy](playground/README.md):
+
+- **Basic**: the ready-made toolbar and pages.
+- **Custom components**: your own zoom and page controls, look and colours.
+- **Full viewer**: every feature, in a layout like Chrome's PDF viewer. Its samples cover
+  long, mixed-size, rotated, Chinese, scanned, password-protected and broken files, and one
+  with links and an outline. It can open your own files too.
 
 ```bash
 npm --prefix playground install   # once
